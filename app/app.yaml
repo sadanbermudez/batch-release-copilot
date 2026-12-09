@@ -1,7 +1,7 @@
 command: ["streamlit", "run", "app.py", "--server.port", "8000", "--server.headless", "true"]
 env:
   - name: BRC_WAREHOUSE_ID
-    value: "<warehouse-id>"
+    value: "__BRC_WAREHOUSE_ID__"
   - name: BRC_LLM_ENDPOINT
     value: "databricks-gpt-oss-120b"
   - name: AGENT_ENDPOINT

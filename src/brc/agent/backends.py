@@ -65,7 +65,9 @@ class DatabricksBackend:
         from databricks.sdk import WorkspaceClient
         self.w = WorkspaceClient(profile=profile) if profile else WorkspaceClient()
         self.fq = f"{catalog}.{schema}"
-        self.wh = warehouse_id or os.environ.get("BRC_WAREHOUSE_ID", "<warehouse-id>")
+        self.wh = warehouse_id or os.environ.get("BRC_WAREHOUSE_ID", "")
+        if not self.wh:
+            raise RuntimeError("BRC_WAREHOUSE_ID is not set (SQL warehouse id; set it in the environment or app.yaml).")
         self.index = index or f"{self.fq}.kb_chunks_index"
         self.queue_table = f"{self.fq}.{queue_table}"
 
@@ -125,8 +127,34 @@ class DatabricksBackend:
             f"INSERT INTO {self.queue_table} (request_id, batch_id, draft_json, requested_by, submitted_by, submitted_at) "
             "VALUES (:r, :b, :d, :q, :s, current_timestamp())",
             {"r": rid, "b": row["batch_id"], "d": row["draft_json"],
-             "q": row.get("requested_by", "service:deviation-agent"), "s": "service:deviation-agent"})
+             "q": row["requested_by"], "s": "service:deviation-agent"})
         return rid
+
+
+class DeferredQueueBackend(DatabricksBackend):
+    """Reads like DatabricksBackend but WRITES NOTHING: submit_for_approval only prepares the request row.
+
+    The serving endpoint's automatic identity cannot (and should not) insert into approval_requests. The App, which
+    knows the signed-in user from the proxy header, writes the row with requested_by = that user. So the requester
+    can never be chosen by the caller of the endpoint, and the agent identity has no write access at all.
+    """
+
+    name = "databricks-deferred"
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.pending: list[dict] = []
+
+    def enqueue(self, row: dict) -> str:
+        rid = str(uuid.uuid4())
+        self.pending.append({"request_id": rid, "batch_id": row["batch_id"], "draft_json": row["draft_json"]})
+        return rid
+
+
+def request_insert(fq: str):
+    """SQL the App runs to record a request prepared by the agent. requested_by comes from the proxy header."""
+    return (f"INSERT INTO {fq}.approval_requests (request_id, batch_id, draft_json, requested_by, submitted_by, "
+            "submitted_at) VALUES (:r, :b, :d, :q, :s, current_timestamp())")
 
 
 def now() -> str:

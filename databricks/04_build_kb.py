@@ -13,14 +13,14 @@ Schemas are explicit (brc.agent.tables). A table that differs from its contract 
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "brc-vs")
-dbutils.widgets.text("approver_email", "")  # required: the first QA approver
+dbutils.widgets.text("approver_emails", "")  # comma list; empty = placeholder role accounts (qa.approver.N@example.com)
 
 
 class a:  # noqa: N801
     catalog = dbutils.widgets.get("catalog")
     schema = dbutils.widgets.get("schema")
     endpoint = dbutils.widgets.get("endpoint")
-    approver = dbutils.widgets.get("approver_email").strip().lower()
+    approvers = [e for e in dbutils.widgets.get("approver_emails").replace(" ", "").split(",") if e]
 
 
 import json
@@ -28,29 +28,22 @@ import time
 
 from pyspark.sql import SparkSession
 
-from brc.agent import corpus, tables
+from brc.agent import corpus, setup_approvals, tables
 
 spark = SparkSession.builder.getOrCreate()
 fq = lambda t: f"{a.catalog}.{a.schema}.{t}"  # noqa: E731
 root = f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
 
 
+def sql(stmt, params=None):
+    """Same callable shape as the warehouse helper, so setup_approvals runs here and from scripts/setup_approvals.py."""
+    return [r.asDict() for r in spark.sql(stmt, args=params or None).collect()]
+
+
 def ensure(name):
-    """Create the table from its contract if missing; otherwise fail unless the schema matches exactly."""
-    props = []
-    if name in tables.APPEND_ONLY:
-        props.append("delta.appendOnly = true")
-    if name in tables.APPEND_ONLY or name == "kb_chunks":
-        props.append("delta.enableChangeDataFeed = true")
-    tp = f" TBLPROPERTIES ({', '.join(props)})" if props else ""
-    spark.sql(f"CREATE TABLE IF NOT EXISTS {fq(name)} {tables.ddl(name)}{tp}")
-    rows = spark.sql(f"DESCRIBE TABLE {fq(name)}").collect()
-    actual = []
-    for r in rows:
-        if r.col_name.startswith("#") or not r.col_name:
-            break
-        actual.append((r.col_name, r.data_type))
-    tables.check_schema(name, actual)
+    """Create the table from its contract if missing, migrate an older one by ADDING columns, set properties
+    (append-only, change data feed, explicit log and file retention). Fails unless the schema equals the contract."""
+    setup_approvals.ensure_table(sql, f"{a.catalog}.{a.schema}", name)
 
 
 for t in tables.CONTRACTS:
@@ -66,10 +59,7 @@ rows = [(k, json.dumps(v)) for k, v in batches.items()]
 spark.createDataFrame(rows, "batch_id string, record_json string").select("batch_id", "record_json").write.insertInto(
     fq("batch_records"), overwrite=True)
 
-if spark.table(fq("approvers")).count() == 0:
-    if not a.approver:
-        raise ValueError("set the approver_email job parameter: the allow-list is empty")
-    spark.sql(f"INSERT INTO {fq('approvers')} VALUES ('{a.approver}', current_timestamp(), 'build_kb job')")
+print("approvers added:", setup_approvals.seed_approvers(sql, f"{a.catalog}.{a.schema}", a.approvers or None, "build_kb job"))
 
 spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
 SELECT r.request_id, r.batch_id, r.draft_json, r.requested_by, r.submitted_by, r.submitted_at,

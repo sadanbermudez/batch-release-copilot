@@ -8,13 +8,48 @@ BATCH_RECORDS = [("batch_id", "string"), ("record_json", "string")]
 APPROVAL_REQUESTS = [("request_id", "string"), ("batch_id", "string"), ("draft_json", "string"),
                      ("requested_by", "string"), ("submitted_by", "string"), ("submitted_at", "timestamp")]
 APPROVAL_DECISIONS = [("decision_id", "string"), ("request_id", "string"), ("decision", "string"),
-                      ("approver", "string"), ("reason", "string"), ("decided_at", "timestamp")]
-APPROVERS = [("email", "string"), ("added_at", "timestamp"), ("added_by", "string")]
+                      ("approver", "string"), ("reason", "string"), ("decided_at", "timestamp"),
+                      # e-signature step and hash chain (added after the first version; see migration_statements)
+                      ("meaning", "string"), ("draft_sha256", "string"), ("seq", "bigint"),
+                      ("prev_hash", "string"), ("row_hash", "string")]
+APPROVERS = [("email", "string"), ("added_at", "timestamp"), ("added_by", "string"),
+             ("valid_from", "timestamp"), ("valid_to", "timestamp")]
 
 CONTRACTS = {"kb_chunks": KB_CHUNKS, "batch_records": BATCH_RECORDS, "approval_requests": APPROVAL_REQUESTS,
              "approval_requests_eval": APPROVAL_REQUESTS, "approval_decisions": APPROVAL_DECISIONS,
              "approvers": APPROVERS}
 APPEND_ONLY = ["approval_requests", "approval_requests_eval", "approval_decisions"]
+
+# Delta keeps table history (the transaction log) for delta.logRetentionDuration (default 30 days) and keeps
+# removed data files for delta.deletedFileRetentionDuration (default 7 days). The defaults are far too short for
+# an audit trail: DESCRIBE HISTORY would forget the SET TBLPROPERTIES / rewrite evidence after 30 days.
+# 10 years is a stand-in; the real value is the client's record-retention period.
+RETENTION = "interval 3650 days"
+APPEND_ONLY_PROPS = {"delta.appendOnly": "true", "delta.enableChangeDataFeed": "true",
+                      "delta.logRetentionDuration": RETENTION, "delta.deletedFileRetentionDuration": RETENTION}
+
+
+def table_props(name: str) -> dict[str, str]:
+    """Delta table properties for a table, from its contract."""
+    if name in APPEND_ONLY:
+        return dict(APPEND_ONLY_PROPS)
+    if name in ("kb_chunks", "approvers"):
+        return {"delta.enableChangeDataFeed": "true"}
+    return {}
+
+
+def migration_statements(fq: str, name: str, actual: list[tuple[str, str]]) -> list[str]:
+    """ALTER statements that bring an older table up to its contract by ADDING columns at the end only.
+
+    Adding a column is metadata only: it is allowed on an append-only table and rewrites no row. Anything other than
+    'the table is a strict prefix of the contract' returns [] and check_schema will then fail loudly.
+    """
+    want = CONTRACTS[name]
+    got = [(c, t.lower()) for c, t in actual]
+    if len(got) < len(want) and got == want[:len(got)]:
+        cols = ", ".join(f"{c} {t.upper()}" for c, t in want[len(got):])
+        return [f"ALTER TABLE {fq}.{name} ADD COLUMNS ({cols})"]
+    return []
 
 
 class SchemaMismatch(Exception):

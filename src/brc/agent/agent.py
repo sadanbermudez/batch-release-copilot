@@ -170,8 +170,9 @@ def investigate(user_text: str, backend, endpoint: str, injector=None, client=No
 
 
 def default_backend():
-    from .backends import DatabricksBackend
-    return DatabricksBackend(
+    from .backends import DatabricksBackend, DeferredQueueBackend
+    cls = DeferredQueueBackend if os.environ.get("BRC_DEFER_QUEUE") == "1" else DatabricksBackend
+    return cls(
         catalog=os.environ.get("BRC_CATALOG", "workspace"), schema=os.environ.get("BRC_SCHEMA", "brc"),
         warehouse_id=os.environ.get("BRC_WAREHOUSE_ID"), queue_table=os.environ.get("BRC_QUEUE_TABLE", "approval_requests"),
         profile=os.environ.get("BRC_PROFILE"))

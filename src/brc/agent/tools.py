@@ -7,6 +7,8 @@ import re
 
 import mlflow
 
+from .identity import normalise_identity
+
 CATEGORIES = [
     "equipment_fouling_or_wear", "instrument_calibration_or_replacement", "raw_material_variability",
     "process_parameter_excursion", "environmental_conditions", "operator_procedure_error",
@@ -70,7 +72,7 @@ class ToolBox:
 
     def __init__(self, backend, injector=None, max_calls: int = 14, requested_by: str = "service:deviation-agent"):
         self.backend, self.injector, self.max_calls = backend, injector, max_calls
-        self.requested_by = requested_by
+        self.requested_by = normalise_identity(requested_by)
         self.drafts: dict[str, dict] = {}
         self.submitted: list[dict] = []
         self.log: list[dict] = []
