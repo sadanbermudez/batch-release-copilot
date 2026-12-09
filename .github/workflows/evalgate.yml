@@ -1,0 +1,42 @@
+name: evalgate (live, manual)
+# The endpoint under test is the one recorded in eval/baseline (see tests/test_eval_gate.py).
+# Runs the deterministic eval gate against live Databricks endpoints (marker: evalgate).
+# It costs tokens and needs credentials, so it never runs on push. Trigger it by hand.
+#
+# Required secrets (names only; values are never in the repo), stored on the
+# "databricks-eval" environment so that required reviewers can gate the run:
+#   DATABRICKS_HOST           workspace URL, for example https://<workspace>.cloud.databricks.com
+#   DATABRICKS_CLIENT_ID      application (client) ID of a Databricks service principal
+#   DATABRICKS_CLIENT_SECRET  OAuth secret of that service principal
+# The service principal needs CAN QUERY on the serving endpoints used by eval/ and SELECT on the
+# eval tables, nothing more. If the workspace has GitHub OIDC federation configured for the
+# service principal, drop the two CLIENT_* secrets and set DATABRICKS_AUTH_TYPE=github-oidc
+# (the id-token permission below is only used in that case).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  evalgate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: databricks-eval
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/brc.lock.txt
+      - run: |
+          python -m pip install -r requirements/brc.lock.txt
+          python -m pip install -e . --no-deps
+      - name: Eval gate
+        run: python -m pytest -m evalgate -q -rs

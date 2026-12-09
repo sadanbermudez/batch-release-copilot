@@ -1,16 +1,38 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
-  lint-test:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # gitleaks scans the full history
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      # Tests that need the raw shootout file skip themselves when it is absent
-      # (the data is not committed). Run scripts/get_data.sh first to include them.
-      - run: pytest -q -rs
+          cache-dependency-path: requirements/*.lock.txt
+      - name: Install root package (B1, B2; also serves the B6 tests) from the lock file
+        run: |
+          python -m pip install -r requirements/brc.lock.txt
+          python -m pip install -e . --no-deps
+      - name: Install B5 lab environment from its lock file
+        run: |
+          python -m venv .venv-lab
+          .venv-lab/bin/python -m pip install -r requirements/lab.lock.txt
+      - name: Offline checks (ruff, mypy, tests with coverage for root, lab and discovery)
+        env:
+          BRC_PYTHON_LAB: ${{ github.workspace }}/.venv-lab/bin/python
+        # The raw Shootout data is not committed, so tests that need it skip themselves.
+        run: python scripts/check.py --strict
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
