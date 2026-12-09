@@ -43,7 +43,7 @@ MARK_B2_SHORT = re.compile(r"<!--n:(?P<path>b2\.[\w.\-]+)-->(?P<val>.*?)<!--/n--
 
 # (pattern, files where it is allowed, why it is stale)
 STALE = [
-    (r"B3:? *not started", (), "B3 is built"),
+    (r"B3:? *not started", ("docs/audits/",), "B3 is built"),
     (r"\bapproval_audit\b", ("docs/adr/0004-human-approval-gate.md", "docs/adr/0009-append-only-approval-tables.md",
                              "docs/audits/", "docs/security/"), "table no longer exists (ADR 0009)"),
     (r"\bdecided_by\b", ("docs/adr/", "docs/audits/", "docs/security/"), "column no longer exists (ADR 0009)"),

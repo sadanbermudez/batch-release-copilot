@@ -112,7 +112,7 @@ def run_target(df, target: str = "assay", n_transfer: int = N_TRANSFER) -> Resul
     }
     extra = {"bootstrap_95": ci, "pds_grid": grid, "pds_grid_best_on_edge": {
                  "half_window": best[1] in (PDS_HALF_WINDOWS[0], PDS_HALF_WINDOWS[-1]),
-                 "n_components": best[2] == PDS_COMPONENTS[-1],  # 1 component is the smallest possible, so not an open edge
+                 "n_components": best[2] == PDS_COMPONENTS[-1],
                  "n_components_is_minimum": best[2] == PDS_COMPONENTS[0]},
              "false_alarm_in_control": false_alarm,
              "validate_1_sd": float(np.std(yv1[target], ddof=1)), "test_1_sd": float(np.std(yt1[target], ddof=1))}

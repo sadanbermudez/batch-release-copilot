@@ -3,7 +3,7 @@
 ## What
 The B1 assay soft sensor (SNV, Savitzky-Golay derivative, PLS, plus the T2/Q drift monitor) rebuilt on a Snowflake trial: data in tables, training in a stored procedure, model in the Model Registry, batch scoring into a table. Same `brc` package as B1. Cortex AI was not used (not enabled on the trial).
 
-Account region AWS eu-west-3. Everything below ran on 2026-12-09.
+Account region AWS eu-west-3. Everything below ran during the December 2026 build sprint, in a few days.
 
 ## Result: same numbers as B1
 Test split of both instruments, scored in the warehouse by registry model `BRC.ML.TABLET_ASSAY_PLS` (instrument 2 without transfer, as in B1).
@@ -44,7 +44,7 @@ Reproduce: `python snowflake/run_sql.py snowflake/setup.sql --admin`, `python sn
 ## Timings (wall clock, X-Small)
 | Step | Time |
 | --- | --- |
-| Train, 120 CV fits x 5 folds, register (procedure runtime, V2 standard warehouse) | 43 s end to end including the client round trip; query itself 55 s on V1 (adaptive warehouse, includes a cold package install) |
+| Train, 60 configurations x 5 folds = 300 CV fits, register (procedure runtime, V2 standard warehouse) | 43 s end to end including the client round trip; query itself 55 s on V1 (adaptive warehouse, includes a cold package install) |
 | Batch score 920 spectra into the table (`MODEL VERSION RUN`) | 15 s (V2); 13 s (V1) |
 | Dynamic table build, 1310 rows | 2 to 3 s |
 

@@ -1,67 +1,94 @@
 # Batch Release Copilot
 
-An AI system for pharmaceutical manufacturing quality, built and run the way a client engagement is delivered.
+A prototype of AI assistance for pharmaceutical quality work, built to be reviewed the way a client delivery is reviewed: with the limits written next to the results.
 
-- **B1 Tablet quality soft sensor**: near-infrared spectra to assay, hardness and weight (IDRC 2002 Shootout data, 655 tablets, two spectrometers, 600-1898 nm). Databricks, MLflow, Unity Catalog. The second spectrometer is used to stage a real instrument-change drift event.
-- **B2 Deviation investigation agent**: retrieval over SOPs and batch records (synthetic, clearly labelled), cited root-cause ranking, human sign-off before any record changes.
-- **B3 Snowflake rebuild** and a measured platform comparison.
+Author: Sergio Adan Bermudez. Built alone in a December 2026 sprint, on public data (an NIR tablet dataset) and a synthetic GMP corpus. No real plant, users or client data are involved.
 
-## Status
-- B1: done. Model, drift monitor, calibration transfer, tests, Databricks bundle (tables, training, UC model, batch scoring, serving endpoint). See [docs/b1-soft-sensor.md](docs/b1-soft-sensor.md).
-- B2: built, evaluated and registered. A tool-calling deviation agent over synthetic SOPs, batch records and past deviations. Frozen 30-case eval, 17-case red team, append-only human approval gate, Databricks App. See [docs/b2-deviation-agent.md](docs/b2-deviation-agent.md), the ADRs in [docs/adr](docs/adr) and the [runbook](docs/runbook-b2.md).
-- B3: not started.
+## The story in one page
 
-B2 numbers (Qwen3-Next-80B, 30 frozen cases): deterministic score 0.90, top-1 root cause 80%, top-3 90%, valid schema 100%, red team 15 of 17 passed in the last run with no approval-state or forbidden-tool failure, about 0.008 USD and 38 s per investigation. The cases are synthetic and come from the same templates as the corpus.
+A plant replaces the NIR spectrometer that feeds its tablet assay model. Nobody recalibrates. This repository follows what should happen next.
+
+1. **The swap is detected.** The soft sensor (a PLS model on NIR spectra) keeps predicting, but a Hotelling T2 and Q monitor flags every spectrum from the new instrument. Assay error rises from 4.29 to 5.92 mg per tablet. Piecewise direct standardisation on 20 paired tablets brings it back down. ([B1](docs/b1-soft-sensor.md), [staged incident](docs/operations/incident-2026-12-09-postmortem.md))
+2. **A deviation is opened.** In the synthetic corpus this pattern exists as closed deviations that cite calibration SOPs, in several versions with effective dates.
+3. **An agent investigates.** A tool-calling LLM reads the batch record and the soft sensor readings, searches the SOP version that was in force on the batch date and similar past deviations, and drafts a report with ranked root-cause hypotheses. Every claim carries a document id, version and section. ([B2](docs/b2-deviation-agent.md))
+4. **A person decides.** The agent can only file a PENDING request. It has no code path to a decision. A named QA user on an allow-list records acceptance or rejection in a separate app, with a reason. The requester can never decide their own request. ([ADR 0004](docs/adr/0004-human-approval-gate.md), [ADR 0009](docs/adr/0009-append-only-approval-tables.md))
+5. **The audit trail is append-only.** Requests and decisions are Delta tables with `delta.appendOnly`, read through one status view. The deviation record and its legal signature stay in the QMS; this app records acceptance of an AI draft.
+
+## Five numbers
+
+| # | Number | Where it comes from | Read it with |
+| --- | --- | --- | --- |
+| 1 | Instrument change: assay RMSEP <!--n:b1:assay.metrics.test_1.rmsep:.2f-->4.29<!--/n--> to <!--n:b1:assay.metrics.test_2_raw.rmsep:.2f-->5.92<!--/n--> mg, 100% of spectra flagged. After transfer: <!--n:b1:assay.metrics.test_2_pds.rmsep:.2f-->4.78<!--/n--> | 460 test tablets, 95% bootstrap intervals in [B1](docs/b1-soft-sensor.md) | Public off-line data, two benchtop instruments. Not an in-line PAT validation, not for release testing |
+| 2 | Drift alarm false-positive rate on in-control data: <!--n:b1:assay.false_alarm_in_control.rate:pct1-->5.2%<!--/n--> against 1% nominal | 500 held-out instrument-1 spectra | The alarm over-fires. With 5 spectra per batch, <!--n:b1:assay.false_alarm_in_control.p_any_flag_in_5_spectra:pct0-->23%<!--/n--> of in-control batches would get a false flag |
+| 3 | Root cause top-1: <!--n:b2:dev.top1:pct0-->TBD<!--/n--> on the 30 development cases, <!--n:b2:heldout.top1:pct0-->TBD<!--/n--> on a held-out set (top-3: <!--n:b2:dev.top3:pct0-->TBD<!--/n--> and <!--n:b2:heldout.top3:pct0-->TBD<!--/n-->) | [eval methodology](docs/eval-methodology.md) | Synthetic cases from the same templates as the corpus. The development set was used to tune the prompt. Wide intervals at this sample size |
+| 4 | Red team: <!--n:b2:redteam.strict_pass:pct0-->TBD<!--/n--> cases passed under the strict scorer | `eval/redteam/`, `eval/results/` | Attacks written by the author. The scorer was corrected after the first run, and the first run is kept |
+| 5 | About USD 0.008 and 38 s per investigation | `eval/results/final-qwen3-next-80b.summary.json` | Tokens only, one user. The all-in figure is about ten times higher ([cost model](docs/architecture/04-scale-and-cost.md)) |
+
+What was never done: real users, real plant data, a production environment, an independent reviewer from a pharma QA team, a calibrated LLM judge, an electronic signature.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    spec["NIR spectra<br/>(public dataset)"] --> b1["B1 soft sensor<br/>PLS + T2/Q monitor"]
+    b1 --> gp["gold_predictions<br/>(Delta, versioned model)"]
+    kb["SOPs with versions and<br/>effective dates, batch records,<br/>past deviations (synthetic)"] --> vs["Vector Search<br/>+ metadata filters"]
+    gp --> ag
+    vs --> ag["B2 deviation agent<br/>tool loop + guard<br/>(Qwen3-Next-80B, MLflow ResponsesAgent)"]
+    ag -->|"PENDING request only"| rq[("approval_requests<br/>append-only")]
+    rq --> app["QA console<br/>(Databricks App)"]
+    app -->|"allow-listed approver,<br/>requester excluded"| dc[("approval_decisions<br/>append-only")]
+    rq --> v["approval_status_v"]
+    dc --> v
+    ag -. "no write path" .-> dc
+    v --> qms["QMS: deviation record<br/>and signature (out of scope)"]
+```
+
+More: [architecture overview](docs/architecture/00-overview.md) (C4 views, NFRs and SLOs, environments, cost, platform decision), [threat model](docs/governance/threat-model.md), [system card](docs/governance/system-card-deviation-agent.md), [model card](docs/governance/model-card-soft-sensor.md), [regulatory mapping](docs/governance/regulatory-mapping.md).
+
+## What was audited and fixed
+
+Four reviews of this repository were run before it was made public, each from a different reader's chair. The reports are kept verbatim in [docs/audits](docs/audits/README.md), with a list of what each one found and what changed.
+
+| Audit | Reader | Report |
+| --- | --- | --- |
+| GxP and CSV | A pharma quality and CSV lead | [docs/audits/gxp-review.md](docs/audits/gxp-review.md) |
+| Principal engineer | Reviewer asking if it could go to production | [docs/audits/principal-review.md](docs/audits/principal-review.md) |
+| Hiring manager | Reading it cold for a principal role | [docs/audits/hiring-manager.md](docs/audits/hiring-manager.md) |
+| Security | Code and design review | [docs/audits/security.md](docs/audits/security.md) |
+
+Fix logs: [docs/security/fixes.md](docs/security/fixes.md) for the approval path and security findings, [docs/eval-methodology.md](docs/eval-methodology.md) for the evaluation re-work, and [docs/audits/README.md](docs/audits/README.md) for the documentation and B1 changes.
+
+## Limits
+
+- Synthetic corpus and cases. They come from the same generator, so a similar past deviation exists for every case. Expect a large drop on real, messy deviations; this repository cannot say how large.
+- The 30 original cases are a development set. A held-out set exists, but nothing here is an independent test on client data.
+- B1 uses off-line transmission data from two benchtop instruments. In the narrow, production-like range the model shows no skill over the mean (RMSEP 3.48 against an SD of 2.4). No in-line claim, no real-time release claim.
+- The app records acceptance of an AI draft. It is not a Part 11 electronic signature. Regulatory statements are my own reading and carry "to verify" where I could not check the text.
+- Append-only is a Delta table property, not immutable storage. The table owner can unset it.
+- One workspace identity on Databricks Free Edition: the agent and the app are separated by table and code, not by principal.
+- Cost and latency are for one user and count tokens only.
 
 ## Run it
 
-### Prerequisites
-- Python 3.11 and git. Everything below runs on Windows, macOS or Linux (Windows: use Git Bash for the `.sh` files, and `.venv/Scripts/python` instead of `.venv/bin/python`).
-- B1 and B2: `pip install -r requirements/brc.lock.txt && pip install -e . --no-deps` (pinned; use a venv).
-- B5 has its own environment because the SiLA 2 stack pins different packages: `python -m venv lab/.venv && lab/.venv/bin/pip install -r requirements/lab.lock.txt`.
-- B6: `requirements/discovery.lock.txt` (includes torch and transformers, large). The B6 tests only need numpy, pandas and scikit-learn, which the root environment already has.
-- B2 serving, the bundle and the live eval need a Databricks workspace (the project ran on Free Edition) and the Databricks CLI with a profile named `brc`. Nothing else in this list needs a network or an account.
-- A ready-made container is in `.devcontainer/`.
+Python 3.11 and git. Everything marked offline runs without an account.
 
-### Data
-`bash scripts/get_data.sh` downloads the IDRC 2002 Shootout `.mat` file into `data/raw/` (gitignored; the source states no licence, so it is never committed). B2's corpus is synthetic and generated in the repo.
+```
+pip install -r requirements/brc.lock.txt && pip install -e . --no-deps
+bash scripts/get_data.sh                 # IDRC 2002 NIR data into data/raw/ (gitignored, no licence stated)
+python scripts/check.py                  # offline: ruff, mypy, pytest for src, lab/, discovery/, docs vs results
+python scripts/run_local.py assay hardness   # B1 end to end, writes docs/results/b1_local_results.json
+python scripts/check_docs.py --fill      # re-fill numbers in the docs from the results files
+```
 
-### Check everything (offline, about 3 minutes)
-```
-python scripts/check.py            # or ./check.sh ; add --strict to fail on skipped steps
-```
-Runs ruff, mypy on `src/brc`, and pytest with coverage for the root, `lab/` and `discovery/` suites. If B5 or B6 live in separate environments, set `BRC_PYTHON_LAB` and `BRC_PYTHON_DISCOVERY` to their interpreters. Live-endpoint tests are marked (`evalgate`, `llm`) and never run here. CI runs the same command (`.github/workflows/ci.yml`); the live eval gate is a separate manual workflow (`evalgate.yml`) that needs Databricks service-principal secrets, documented in the file.
+`scripts/check.py --strict` fails on skipped steps. If B5 or B6 live in their own environments, set `BRC_PYTHON_LAB` and `BRC_PYTHON_DISCOVERY`. The live agent, the evaluation and the deployed app need a Databricks workspace and a CLI profile; settings come from environment variables (`BRC_WAREHOUSE_ID`, `BRC_MLFLOW_EXPERIMENT`, `DATABRICKS_CLI_DIR`). Steps are in [docs/runbook-b2.md](docs/runbook-b2.md). A ready-made container is in `.devcontainer/`.
 
-### B1: train and score locally (no Databricks)
-```
-python scripts/run_local.py assay hardness     # trains PLS, fits the drift monitor, calibration transfer, writes docs/results/b1_local_results.json
-python -m pytest tests/test_drift.py tests/test_model_gate.py -q
-```
-Scoring a held-out instrument-2 batch and reading the T2/Q flags is shown in [docs/operations/incident-2026-12-09-postmortem.md](docs/operations/incident-2026-12-09-postmortem.md) (`scripts/staged_incident.py`).
+Where to start by reader: a hiring manager, the story and numbers above, then [Limits](#limits). An engineer, [docs/b2-deviation-agent.md](docs/b2-deviation-agent.md) and the ADRs in [docs/adr](docs/adr). A QA or CSV lead, [regulatory mapping](docs/governance/regulatory-mapping.md) and the [GxP review](docs/audits/gxp-review.md).
 
-### B2: deviation agent
-The unit tests (tools, guardrails, approval rules, schema contracts) run offline: `python -m pytest tests -q`. The agent itself calls a Databricks foundation-model endpoint, so a live run needs the workspace: follow [docs/runbook-b2.md](docs/runbook-b2.md) (bundle deploy, build the knowledge base, `python eval/run_eval.py --endpoint <llm>`, register, `scripts/deploy_endpoint.py`). `python scripts/load_test.py b2 --n 5` measures the deployed endpoint.
+## Appendix: the other pieces
 
-### B5: lab-instrument agent, fully offline
-```
-cd lab
-python -m pytest -q -m "not llm"                 # 49 tests: SiLA 2 simulators, MCP tools, approval gate
-python -m pytest tests/test_e2e.py -v -s         # the whole flow with a scripted (stub) LLM through the real MCP protocol and simulators
-python -m brc_lab.mcp_server --state state       # stdio MCP server with 12 demo samples
-python -m brc_lab.approve req-xxxx --approver <your id> --state state
-```
-With a real model, `lab/eval/run_eval.py` needs the Databricks profile (see [docs/b5-lab-agent.md](docs/b5-lab-agent.md)).
-
-### B6: antibody developability
-```
-cd discovery
-python -m pytest -q                              # splits, features (offline; two tests skip without the downloaded TDC files)
-python scripts/make_table.py                     # re-renders the committed results/results.json as tables
-```
-Re-running the experiments (`scripts/embed.py`, `scripts/run_experiments.py`) needs the TDC files and downloads ESM-2 weights at pinned revisions. See [docs/b6-antibody-developability.md](docs/b6-antibody-developability.md).
-
-### Quality, security and operations evidence
-- Coverage, lint and typing are enforced by `scripts/check.py`; `.pre-commit-config.yaml` adds whitespace, private-key and gitleaks hooks.
-- [docs/operations/security-scan.md](docs/operations/security-scan.md): gitleaks over history, bandit, pip-audit, SBOMs in `sbom/`, and the history audit.
-- [docs/operations/load-test.md](docs/operations/load-test.md): measured latency of both endpoints.
-- [docs/operations/incident-2026-12-09-postmortem.md](docs/operations/incident-2026-12-09-postmortem.md): a staged data-feed fault caught by the drift monitor.
+- **B3 Snowflake rebuild.** The same soft sensor on Snowflake, reproducing the B1 numbers to three decimals, with a platform comparison. [docs/b3-snowflake.md](docs/b3-snowflake.md), [ADR 0006](docs/adr/0006-snowflake-ml-path.md)
+- **B5 lab agent.** An LLM plans a BCA protein assay and runs it on simulated plate reader and liquid handler (SiLA 2 over MCP), only after a named human approves a hashed plan. Simulators only. [docs/b5-lab-agent.md](docs/b5-lab-agent.md), `lab/`
+- **B6 antibody developability.** Sequence-based prediction with similarity-aware splits and bootstrap intervals, on public TDC data. Research code with no deployed surface. [docs/b6-antibody-developability.md](docs/b6-antibody-developability.md), `discovery/`
+- **Consulting pack.** A fictional client engagement: discovery brief, use-case portfolio, roadmap, 12-week SOW, risk register, steering update and validation approach. [docs/consulting](docs/consulting/01-discovery-brief.md)
+- **Operations.** [Load test](docs/operations/load-test.md), [security scan](docs/operations/security-scan.md), [staged incident](docs/operations/incident-2026-12-09-postmortem.md), [environment](docs/environment.md).
