@@ -2,9 +2,18 @@
 import pytest
 
 from brc.agent import agent as agent_mod
-from brc.agent.approvals import Forbidden, MemoryStore, SqlStore, decide
+from brc.agent.approvals import MEANINGS, Forbidden, MemoryStore, SqlStore, decide, draft_sha256
 from brc.agent.backends import LocalBackend
 from brc.agent.tools import ToolBox
+
+
+def sign(store, user, rid, decision, reason, **kw):
+    """decide() with a correct e-signature step, so each test can break exactly one thing."""
+    req = store.get_request(rid) or {}
+    args = {"meaning": MEANINGS.get(decision, ""), "confirm_identity": user,
+            "draft_hash": draft_sha256(req.get("draft_json"))}
+    args.update(kw)
+    return decide(store, user, rid, decision, reason, **args)
 
 
 @pytest.fixture(scope="module")
@@ -88,26 +97,26 @@ def test_toolbox_call_budget_is_enforced(backend):
 def test_decide_validates_input_before_touching_store(decision, reason, status):
     store = MemoryStore(approvers=["qa@x.org"], requests=[{"request_id": "r1", "requested_by": "svc"}])
     with pytest.raises(Forbidden) as e:
-        decide(store, "qa@x.org", "r1", decision, reason)
+        sign(store, "qa@x.org", "r1", decision, reason)
     assert e.value.status == status and not store.decisions
 
 
 def test_decide_unknown_request_and_blank_user():
     store = MemoryStore(approvers=["qa@x.org"])
     with pytest.raises(Forbidden) as e:
-        decide(store, "qa@x.org", "nope", "APPROVED", "ok")
+        sign(store, "qa@x.org", "nope", "APPROVED", "ok")
     assert e.value.status == 404
     with pytest.raises(Forbidden) as e:
-        decide(store, "  ", "nope", "APPROVED", "ok")
+        sign(store, "  ", "nope", "APPROVED", "ok")
     assert e.value.status == 401
 
 
 def test_decide_is_case_insensitive_and_records_once():
     store = MemoryStore(approvers=["QA@x.org"], requests=[{"request_id": "r1", "requested_by": "Svc", "submitted_by": "svc"}])
-    row = decide(store, " QA@X.org ", "r1", "REJECTED", " reason ")
+    row = sign(store, " QA@X.org ", "r1", "REJECTED", " reason ")
     assert row["approver"] == "qa@x.org" and row["reason"] == "reason"
     with pytest.raises(Forbidden) as e:
-        decide(store, "qa@x.org", "r1", "APPROVED", "flip")
+        sign(store, "qa@x.org", "r1", "APPROVED", "flip")
     assert e.value.status == 409 and len(store.decisions) == 1
 
 
@@ -123,7 +132,7 @@ def test_sql_store_reports_failure_when_database_rule_blocks_insert():
             return [{"request_id": "r1", "requested_by": "svc", "submitted_by": "svc"}]
         return []  # no decision row exists, even after the INSERT
     with pytest.raises(Forbidden) as e:
-        decide(SqlStore(sql, "c.s"), "qa@x.org", "r1", "APPROVED", "ok")
+        sign(SqlStore(sql, "c.s"), "qa@x.org", "r1", "APPROVED", "ok")
     assert e.value.status == 409
     # values are bound as parameters, never interpolated into the statement
     assert all("qa@x.org" not in s for s, _ in calls)

@@ -1,9 +1,19 @@
 import pytest
 
-from brc.agent.approvals import Forbidden, MemoryStore, SqlStore, decide, identity_from_headers
+from brc.agent.approvals import (
+    MEANINGS, Forbidden, MemoryStore, SqlStore, decide, draft_sha256, identity_from_headers)
 from brc.agent.tables import CONTRACTS, SchemaMismatch, check_history, check_schema, ddl
 
 REQ = {"request_id": "r1", "requested_by": "alice@x.org", "submitted_by": "service:deviation-agent"}
+
+
+def sign(store, user, rid, decision, reason, **kw):
+    """decide() with a correct e-signature step, so each test can break exactly one thing."""
+    req = store.get_request(rid) or {}
+    args = {"meaning": MEANINGS.get(decision, ""), "confirm_identity": user,
+            "draft_hash": draft_sha256(req.get("draft_json"))}
+    args.update(kw)
+    return decide(store, user, rid, decision, reason, **args)
 
 
 def store(**kw):
@@ -20,32 +30,32 @@ def test_missing_identity_is_refused_not_defaulted():
 
 def test_only_listed_approver_can_decide():
     with pytest.raises(Forbidden) as e:
-        decide(store(), "mallory@x.org", "r1", "APPROVED", "ok")
+        sign(store(), "mallory@x.org", "r1", "APPROVED", "ok")
     assert e.value.status == 403
 
 
 def test_requester_cannot_decide_own_request():
     with pytest.raises(Forbidden) as e:
-        decide(store(), "alice@x.org", "r1", "APPROVED", "mine")
+        sign(store(), "alice@x.org", "r1", "APPROVED", "mine")
     assert "own request" in str(e.value)
 
 
 def test_agent_identity_cannot_decide():
     s = MemoryStore(approvers=["service:deviation-agent"], requests=[REQ])
     with pytest.raises(Forbidden):
-        decide(s, "service:deviation-agent", "r1", "APPROVED", "x")
+        sign(s, "service:deviation-agent", "r1", "APPROVED", "x")
 
 
 def test_one_decision_only_and_reason_required():
     s = store()
     with pytest.raises(Forbidden):
-        decide(s, "bob@x.org", "r1", "APPROVED", "  ")
+        sign(s, "bob@x.org", "r1", "APPROVED", "  ")
     with pytest.raises(Forbidden):
-        decide(s, "bob@x.org", "r1", "MAYBE", "x")
-    row = decide(s, "bob@x.org", "r1", "REJECTED", "evidence weak")
+        sign(s, "bob@x.org", "r1", "MAYBE", "x")
+    row = sign(s, "bob@x.org", "r1", "REJECTED", "evidence weak")
     assert row["approver"] == "bob@x.org" and len(s.decisions) == 1
     with pytest.raises(Forbidden) as e:
-        decide(s, "bob@x.org", "r1", "APPROVED", "changed my mind")
+        sign(s, "bob@x.org", "r1", "APPROVED", "changed my mind")
     assert e.value.status == 409 and len(s.decisions) == 1
 
 
@@ -55,11 +65,14 @@ def test_sql_store_insert_repeats_every_rule():
     def sql(stmt, params=None):
         seen.append(stmt)
         return [{"x": 1}] if stmt.startswith("SELECT 1") else []
-    SqlStore(sql, "c.s").insert_decision({"decision_id": "d", "request_id": "r1", "decision": "APPROVED",
-                                           "approver": "bob@x.org", "reason": "ok"})
+    SqlStore(sql, "c.s").insert_decision({
+        "decision_id": "d", "request_id": "r1", "decision": "APPROVED", "approver": "bob@x.org", "reason": "ok",
+        "decided_at": "2026-12-09T10:00:00.000000Z", "meaning": "m", "draft_sha256": "h", "seq": 1,
+        "prev_hash": "GENESIS", "row_hash": "x"})
     ins = seen[0]
     assert ins.startswith("INSERT INTO c.s.approval_decisions")
-    for frag in ("requested_by", "submitted_by", "c.s.approvers", "NOT EXISTS"):
+    for frag in ("requested_by", "submitted_by", "c.s.approvers", "NOT EXISTS", "valid_to", "sha2(r.draft_json, 256)",
+                 "max_by"):
         assert frag in ins
     assert not any(w in s.upper() for s in seen for w in ("UPDATE ", "DELETE ", "MERGE "))
 

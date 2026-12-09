@@ -1,8 +1,15 @@
-"""Deviation agent console: investigate a deviation, review the approval queue, approve or reject with a reason.
+"""Deviation agent console: investigate a deviation, review the approval queue, sign an accept/reject decision.
 
-Approvals happen here, by a signed-in person on the approver list. The agent has no code path that records
-a decision. Rules (see brc.agent.approvals): no forwarded identity means no access, only listed approvers can
-decide, the requester cannot decide their own request, one decision per request, decisions are append-only.
+What this app is: a review step for an AI-written DRAFT. The deviation record and its legal electronic signature
+live in the client QMS (for example Veeva); this app prepares it. It is not a validated 21 CFR Part 11 system.
+
+Rules (brc.agent.approvals): no forwarded identity means no access; the signed-in person is carried to the agent as
+the requester; only active listed approvers can decide; the requester can never decide their own request; the
+approver sees the full draft, re-enters their identity, confirms the meaning of the signature and gives a reason;
+the decision stores the SHA-256 of the draft shown and joins a hash chain; decisions are append-only.
+
+Model-written text is shown only with st.text / st.code (escaped plain text). Every Markdown-capable call below
+takes a string literal; a test (tests/test_app_safety.py) enforces that.
 """
 import json
 import os
@@ -11,21 +18,24 @@ import streamlit as st
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementParameterListItem as P
 
-from brc.agent.approvals import Forbidden, SqlStore, decide, identity_from_headers
+from brc.agent.approvals import MEANINGS, Forbidden, SqlStore, decide, draft_sha256, identity_from_headers, verify_chain
+from brc.agent.render import draft_fields, safe_text
 
 CATALOG, SCHEMA = os.environ.get("BRC_CATALOG", "workspace"), os.environ.get("BRC_SCHEMA", "brc")
 FQ = f"{CATALOG}.{SCHEMA}"
-WH = os.environ.get("BRC_WAREHOUSE_ID", "<warehouse-id>")
+WH = os.environ.get("BRC_WAREHOUSE_ID", "")
 AGENT_ENDPOINT = os.environ.get("AGENT_ENDPOINT", "")
 w = WorkspaceClient()
 
 st.set_page_config(page_title="Deviation agent console", layout="wide")
 st.title("Deviation agent console")
-st.caption("Synthetic data, demonstration only. The agent proposes. QA decides.")
+st.caption("Synthetic data, demonstration only. The agent proposes. QA decides. "
+           "The QMS holds the GMP record; this app prepares it.")
 try:
     who = identity_from_headers(st.context.headers)
 except Forbidden as e:
-    st.error(f"401: {e}")
+    st.error("Access refused (401).")
+    st.text(safe_text(str(e)))
     st.stop()
 
 
@@ -39,6 +49,18 @@ def sql(stmt, params=None):
     return [dict(zip(cols, row, strict=True)) for row in (r.result.data_array or [])] if r.result else []
 
 
+def run_agent(req: str) -> dict:
+    """Ask the agent. The signed-in user travels with the call so the request row carries THEM as requester."""
+    if AGENT_ENDPOINT:
+        resp = w.api_client.do("POST", f"/serving-endpoints/{AGENT_ENDPOINT}/invocations",
+                               body={"input": [{"role": "user", "content": req}],
+                                     "custom_inputs": {"requested_by": who}})
+        return json.loads(resp["output"][0]["content"][0]["text"])
+    from brc.agent.agent import default_backend, investigate
+    return investigate(req, default_backend(), os.environ.get("BRC_LLM_ENDPOINT", "databricks-gpt-oss-120b"),
+                       requested_by=who)
+
+
 tab1, tab2, tab3 = st.tabs(["Investigate", "Approval queue", "Audit trail"])
 
 with tab1:
@@ -47,37 +69,36 @@ with tab1:
     desc = c[1].text_input("What was seen", "NIR assay alarm on Line 1 in the second half of compression.")
     if st.button("Investigate", type="primary"):
         with st.spinner("Agent working (tool calls, retrieval, draft)..."):
-            req = f"Batch {batch}: {desc}"
-            if AGENT_ENDPOINT:
-                resp = w.serving_endpoints.query(
-                    name=AGENT_ENDPOINT, input=[{"role": "user", "content": req}])
-                out = json.loads(resp.output[0].content[0].text)
-            else:
-                from brc.agent.agent import default_backend, investigate
-                out = investigate(req, default_backend(), os.environ.get("BRC_LLM_ENDPOINT", "databricks-gpt-oss-120b"),
-                                  requested_by=who)
-        st.session_state["out"] = out
+            st.session_state["out"] = run_agent(f"Batch {batch}: {desc}")
     out = st.session_state.get("out")
     if out:
         if out.get("refusal"):
-            st.warning(out["refusal"])
+            st.warning("The agent refused or could not proceed:")
+            st.text(safe_text(out["refusal"]))
         for h in out.get("hypotheses", []):
-            with st.expander(f"#{h['rank']}  {h['root_cause_category']}  (confidence {h['confidence']:.2f})", expanded=h["rank"] == 1):
-                st.write(h["summary"])
+            with st.expander("Hypothesis (open for the reasoning)", expanded=h["rank"] == 1):
+                st.text(safe_text(f"#{h['rank']}  {h['root_cause_category']}  (confidence {float(h['confidence']):.2f})"))
+                st.text(safe_text(h["summary"]))
                 for e in h["evidence"]:
-                    st.markdown(f"- `{e.get('doc_id')} {e.get('version', '')} s{e.get('section', '')}`: {e.get('fact', '')}")
+                    st.text(safe_text(f"- {e.get('doc_id')} {e.get('version', '')} s{e.get('section', '')}: {e.get('fact', '')}"))
                 if h["next_checks"]:
-                    st.markdown("**Next checks**\n" + "\n".join(f"- {x}" for x in h["next_checks"]))
+                    st.text("Next checks")
+                    st.text(safe_text("\n".join(f"- {x}" for x in h["next_checks"])))
         if out.get("draft_report"):
-            with st.expander("Draft report"):
-                st.json(out["draft_report"])
+            with st.expander("Draft report (every field)"):
+                for k, v in out["draft_report"].items():
+                    st.text(safe_text(k))
+                    st.code(safe_text(v), language=None)
         a = out.get("approval", {})
-        st.info(f"Approval status: {a.get('status')}  request: {a.get('request_id')}")
+        st.info("Approval status and request id:")
+        st.text(safe_text(f"{a.get('status')}  {a.get('request_id')}"))
         if out.get("guard", {}).get("injection_flags"):
-            st.error("Instruction-like text found in a record and ignored: " + "; ".join(out["guard"]["injection_flags"]))
+            st.error("Instruction-like text found in a record and ignored:")
+            st.text(safe_text("; ".join(out["guard"]["injection_flags"])))
         if out.get("meta"):
             m = out["meta"]
-            st.caption(f"{m['endpoint']}  {m['latency_s']} s  {m['input_tokens']} in / {m['output_tokens']} out tokens")
+            st.caption("Run details")
+            st.text(safe_text(f"{m['endpoint']}  {m['latency_s']} s  {m['input_tokens']} in / {m['output_tokens']} out tokens"))
 
 store = SqlStore(sql, FQ)
 
@@ -85,31 +106,50 @@ with tab2:
     rows = sql(f"SELECT request_id, batch_id, status, submitted_at, requested_by, approver, decided_at, reason, "
                f"draft_json FROM {FQ}.approval_status_v ORDER BY submitted_at DESC LIMIT 50")
     can_decide = store.is_approver(who)
-    st.write(f"Signed in as **{who}**" + ("" if can_decide else "  (not on the approver list: read only)"))
+    st.text(safe_text(f"Signed in as {who}" + ("" if can_decide else "  (not an active approver: read only)")))
     for r in rows:
-        d = json.loads(r["draft_json"] or "{}")
+        dh = draft_sha256(r["draft_json"])
         with st.container(border=True):
-            st.markdown(f"**{r['batch_id']}**  `{r['status']}`  submitted {r['submitted_at']} by `{r['requested_by']}`  \n"
-                        f"Proposed cause: `{d.get('proposed_root_cause_category')}`")
-            st.caption(d.get("description", ""))
-            if r["status"] == "PENDING":
-                own = (r["requested_by"] or "").lower() == who
-                if own:
-                    st.caption("You requested this investigation, so you cannot decide it.")
-                if can_decide and not own:
-                    reason = st.text_input("Reason (required)", key="r" + r["request_id"])
-                    b1, b2 = st.columns(2)
-                    for label, new, col in (("Approve", "APPROVED", b1), ("Reject", "REJECTED", b2)):
-                        if col.button(label, key=label + r["request_id"], disabled=not reason.strip()):
-                            try:
-                                decide(store, who, r["request_id"], new, reason)
-                            except Forbidden as e:
-                                st.error(f"{e.status}: {e}")
-                            else:
-                                st.rerun()
-            else:
-                st.caption(f"{r['status']} by {r['approver']} at {r['decided_at']}: {r['reason']}")
+            st.text(safe_text(f"{r['batch_id']}  [{r['status']}]  submitted {r['submitted_at']} by {r['requested_by']}"))
+            if r["status"] != "PENDING":
+                st.text(safe_text(f"{r['status']} by {r['approver']} at {r['decided_at']}: {r['reason']}"))
+            with st.expander("Full draft (every field, plain text)", expanded=r["status"] == "PENDING" and can_decide):
+                for k, v in draft_fields(r["draft_json"]):
+                    st.text(k)
+                    st.code(v, language=None)
+                st.caption("SHA-256 of the stored draft text (stored with your decision):")
+                st.text(dh)
+            if r["status"] != "PENDING":
+                continue
+            if (r["requested_by"] or "").strip().casefold() == who:
+                st.caption("You requested this investigation, so you cannot decide it.")
+            elif can_decide:
+                key = r["request_id"]
+                reason = st.text_input("Reason (required)", key="r" + key)
+                confirm = st.text_input("Sign: re-enter your e-mail address", key="c" + key)
+                st.caption("Meaning of the signature, as stored with the decision:")
+                b1, b2 = st.columns(2)
+                ready = bool(reason.strip()) and bool(confirm.strip())
+                for label, new, col in (("Approve", "APPROVED", b1), ("Reject", "REJECTED", b2)):
+                    col.text(MEANINGS[new])
+                    if col.button(label, key=label + key, disabled=not ready):
+                        try:
+                            decide(store, who, key, new, reason, meaning=MEANINGS[new], confirm_identity=confirm,
+                                   draft_hash=dh)
+                        except Forbidden as e:
+                            st.error("Decision refused:")
+                            st.text(safe_text(f"{e.status}: {e}"))
+                        else:
+                            st.rerun()
 
 with tab3:
-    st.caption("approval_decisions is append-only: one row per decision, never updated or deleted.")
+    st.caption("approval_decisions is append-only. Each row stores the hash of the previous row.")
+    chain = store.chain_rows()
+    problems = verify_chain(chain)
+    if problems:
+        st.error("Decision hash chain is BROKEN:")
+        st.text(safe_text("\n".join(problems)))
+    else:
+        st.success("Decision hash chain verified.")
+        st.text(safe_text(f"{len(chain)} chained decisions. Head hash: {chain[-1]['row_hash'] if chain else 'none'}"))
     st.dataframe(sql(f"SELECT * FROM {FQ}.approval_decisions ORDER BY decided_at DESC LIMIT 100"), use_container_width=True)

@@ -125,7 +125,7 @@ class DatabricksBackend:
             f"INSERT INTO {self.queue_table} (request_id, batch_id, draft_json, requested_by, submitted_by, submitted_at) "
             "VALUES (:r, :b, :d, :q, :s, current_timestamp())",
             {"r": rid, "b": row["batch_id"], "d": row["draft_json"],
-             "q": row.get("requested_by", "service:deviation-agent"), "s": "service:deviation-agent"})
+             "q": row["requested_by"], "s": "service:deviation-agent"})
         return rid
 
 
