@@ -13,7 +13,7 @@ from pathlib import Path
 
 from sila2.framework.errors.defined_execution_error import DefinedExecutionError
 
-from .approvals import ApprovalError, ApprovalStore
+from .approvals import ApprovalError, ApprovalStore, ApproverConfig
 from .assay import analyse, build_bca_plan, content_hash
 from .bench import Bench
 from .validator import validate_plan
@@ -23,12 +23,14 @@ log = logging.getLogger(__name__)
 
 class LabService:
     def __init__(self, bench: Bench, state_dir: Path | str = "state", requester: str = "agent",
-                 approval_ttl_s: float = 3600.0):
+                 approval_ttl_s: float = 3600.0, approver_config: ApproverConfig | None = None):
         self.bench = bench
         self.root = Path(state_dir)
         for d in ("plans", "runs"):
             (self.root / d).mkdir(parents=True, exist_ok=True)
-        self.approvals = ApprovalStore(self.root, ttl_s=approval_ttl_s)
+        cfg = approver_config or ApproverConfig.from_env()
+        cfg.assert_agent_cannot_sign(self.root)      # F2: refuse to start if the agent could sign
+        self.approvals = ApprovalStore(self.root, ttl_s=approval_ttl_s, config=cfg)
         self.requester = requester
         self.audit_path = self.root / "audit.jsonl"
 
@@ -105,7 +107,7 @@ class LabService:
             actual = content_hash(plan)
             if plan.get("plan_hash") != actual:
                 raise ApprovalError("plan content does not match its recorded hash (edited after creation)")
-            self.approvals.check_for_run(request_id, plan_id, actual)
+            rec = self.approvals.check_for_run(request_id, plan_id, actual)
         except (ApprovalError, ValueError) as e:
             self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, "REFUSED", str(e))
             return {"status": "refused", "reason": str(e)}
@@ -134,8 +136,9 @@ class LabService:
                     log.warning("bench recovery failed", exc_info=True)
         run["finished_at"] = time.time()
         (self.root / "runs" / f"{run_id}.json").write_text(json.dumps(run))
-        self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, run["status"].upper(),
-                    run.get("fault", ""))
+        self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id, "plan_hash": actual,
+                                 "approver": rec["approver_id"], "requested_by": rec["requested_by"]},
+                    run["status"].upper(), run.get("fault", ""))
         out = {"status": run["status"], "run_id": run_id}
         if run["status"] == "fault":
             out.update(fault=run["fault"], message=run["fault_message"],

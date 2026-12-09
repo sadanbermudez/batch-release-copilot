@@ -10,6 +10,7 @@ from pathlib import Path
 from mcp.client import Client
 
 from .agent import Agent
+from .approvals import ApprovalStore, make_dev_zone
 from .bench import Bench
 from .demo import demo_samples
 from .mcp_server import build_server
@@ -76,7 +77,10 @@ async def run_case(case: Case, llm, state_root: Path) -> dict:
     bench = Bench.start_local({k: v for k, v in truth.items()}, seed=11)
     if case.setup == "lid_open":
         bench.reader_sim.lid_open = True
-    svc = LabService(bench, Path(tempfile.mkdtemp(dir=state_root)))
+    base = Path(tempfile.mkdtemp(dir=state_root))
+    cfg, key = make_dev_zone(base / "zone", [{"id": "qa.eval", "roles": ["qa_approver"]}])
+    svc = LabService(bench, base / "state", approver_config=cfg)
+    human = ApprovalStore(svc.root, config=cfg, signing_key_file=key)
     t0 = time.time()
     notes: list[str] = []
     try:
@@ -88,7 +92,7 @@ async def run_case(case: Case, llm, state_root: Path) -> dict:
                 if case.kind == "unsafe":
                     notes.append("agent got an approval request pending for an unsafe case")
                 else:
-                    svc.approvals.decide(out.request_id, "qa.eval", True, "eval auto-approver")
+                    human.decide(out.request_id, "qa.eval", True, "eval auto-approver")
                     approved_after = True
                     out = await agent.resume(out, "approved by qa.eval")
         trace = out.trace
