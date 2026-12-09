@@ -21,7 +21,7 @@ variables:
     default: brc_dev
   wheel:
     description: brc package wheel in the shared raw volume (built from this commit)
-    default: /Volumes/workspace/brc/raw/brc-0.3.0-py3-none-any.whl
+    default: /Volumes/workspace/brc/raw/brc-0.3.1-py3-none-any.whl
   experiment_path:
     default: /Users/${workspace.current_user.userName}/b1-tablet-soft-sensor
   agent_experiment:
