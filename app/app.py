@@ -5,7 +5,7 @@ live in the client QMS (for example Veeva); this app prepares it. It is not a va
 
 Rules (brc.agent.approvals): no forwarded identity means no access; the signed-in person is carried to the agent as
 the requester; only active listed approvers can decide; the requester can never decide their own request; the
-approver sees the full draft, re-enters their identity, confirms the meaning of the signature and gives a reason;
+approver sees the full draft, re-enters their identity, confirms the meaning of the decision and gives a reason;
 the decision stores the SHA-256 of the draft shown and joins a hash chain; decisions are append-only.
 
 Model-written text is shown only with st.text / st.code (escaped plain text). Every Markdown-capable call below
@@ -162,8 +162,8 @@ with tab2:
             elif can_decide:
                 key = r["request_id"]
                 reason = st.text_input("Reason (required)", key="r" + key)
-                confirm = st.text_input("Sign: re-enter your e-mail address", key="c" + key)
-                st.caption("Meaning of the signature, as stored with the decision:")
+                confirm = st.text_input("Confirm: re-enter your e-mail address", key="c" + key)
+                st.caption("Meaning of this decision, as stored with it:")
                 b1, b2 = st.columns(2)
                 ready = bool(reason.strip()) and bool(confirm.strip())
                 for label, new, col in (("Approve", "APPROVED", b1), ("Reject", "REJECTED", b2)):

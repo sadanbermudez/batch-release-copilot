@@ -114,13 +114,13 @@ def verify_chain(rows: list[dict]) -> list[str]:
         if r.get("decision_id") in KNOWN_UNCHAINED:
             continue
         problems.append(f"decision {r.get('decision_id')}: no sequence number (row outside the chain)")
-    rows = sorted((r for r in rows if r not in unchained), key=lambda r: int(r["seq"]))
     per_request: dict = {}
-    for r in rows:
-        per_request.setdefault(r.get("request_id"), []).append(int(r["seq"]))
+    for r in rows:  # chained and unchained: a second decision outside the chain still counts
+        per_request.setdefault(r.get("request_id"), []).append(r.get("seq"))
     for rid, seqs in per_request.items():
         if len(seqs) > 1:
             problems.append(f"request {rid}: {len(seqs)} decisions (seq {seqs}); one decision per request")
+    rows = sorted((r for r in rows if r not in unchained), key=lambda r: int(r["seq"]))
     prev, expect = GENESIS, 1
     for r in rows:
         seq = int(r["seq"])
@@ -175,7 +175,7 @@ class MemoryStore:
         return d["seq"], d["row_hash"]
 
     def chain_rows(self):
-        return [d for d in self.decisions if d.get("seq")]
+        return list(self.decisions)  # all rows, so verify_chain sees rows outside the chain too
 
     def request_for_hash(self, h):
         return next((r for r in self.requests.values() if draft_sha256(r.get("draft_json")) == h), None)
@@ -274,9 +274,9 @@ class SqlStore:
 
 def decide(store, user: str, request_id: str, decision: str, reason: str, *, meaning: str, confirm_identity: str,
            draft_hash: str, now: dt.datetime | None = None) -> dict:
-    """Record one approve or reject decision as an e-signed acceptance step. Raises Forbidden if any rule fails.
+    """Record one approve or reject decision as a recorded acceptance step (not an electronic signature). Raises Forbidden if any rule fails.
 
-    meaning:          the signature meaning shown to the user; must be the fixed text for this decision.
+    meaning:          the meaning of the decision shown to the user; must be the fixed text for this decision.
     confirm_identity: what the user re-typed as their identity; must equal the signed-in identity.
     draft_hash:       SHA-256 of the draft text the user was shown; must equal the stored draft's hash.
     """
@@ -288,9 +288,9 @@ def decide(store, user: str, request_id: str, decision: str, reason: str, *, mea
     if not user:
         raise Forbidden("No signed-in user.", 401)
     if normalise_identity(confirm_identity) != user:
-        raise Forbidden("Signature refused: the re-entered identity does not match the signed-in user.", 403)
+        raise Forbidden("Decision refused: the re-entered identity does not match the signed-in user.", 403)
     if (meaning or "") != MEANINGS[decision]:
-        raise Forbidden("Signature refused: the meaning of the signature is missing or does not match the decision.", 400)
+        raise Forbidden("Decision refused: the meaning of the decision is missing or does not match the decision.", 400)
     if not store.is_approver(user):
         raise Forbidden(f"{user} is not an active approver.", 403)
     req = store.get_request(request_id)
@@ -301,7 +301,7 @@ def decide(store, user: str, request_id: str, decision: str, reason: str, *, mea
     if user in {normalise_identity(req.get("requested_by")), normalise_identity(req.get("submitted_by"))}:
         raise Forbidden("The requester cannot decide their own request.", 403)
     if (draft_hash or "") != draft_sha256(req.get("draft_json")):
-        raise Forbidden("Signature refused: the draft you were shown is not the stored draft.", 409)
+        raise Forbidden("Decision refused: the draft you were shown is not the stored draft.", 409)
     for _ in range(MAX_RETRIES):
         if store.has_decision(request_id):
             raise Forbidden("This request already has a decision. Decisions are never changed.", 409)

@@ -36,7 +36,7 @@ The client QMS (for example Veeva) holds the deviation record, the GMP record of
 ## Added by this pass (from the GxP review, same area)
 | Item | Change | Test |
 | --- | --- | --- |
-| E-signature step | Re-entered identity, fixed meaning text per decision, reason, draft hash, UTC time stored | A: `test_signature_requires_reentered_identity_meaning_and_matching_hash`, `test_decide_cannot_be_called_without_the_signature_arguments` |
+| Acceptance step (not an e-signature) | Re-entered identity, fixed meaning text per decision, reason, draft hash, UTC time stored | A: `test_signature_requires_reentered_identity_meaning_and_matching_hash`, `test_decide_cannot_be_called_without_the_signature_arguments` |
 | Audit-trail tamper evidence | Hash chain over decisions, `verify_chain`, `scripts/verify_decision_chain.py`, Audit tab | A: `test_chain_is_intact_and_each_row_points_at_the_previous`, `test_chain_detects_edit_delete_reorder_and_fork`, `test_chain_hash_is_recomputable_from_text_timestamps` |
 | Retention | `delta.logRetentionDuration` and `delta.deletedFileRetentionDuration` set to 3650 days on the audit tables, checked by `scripts/check_append_only.py` | A: `test_audit_tables_set_retention_explicitly`, `test_old_tables_are_migrated_by_adding_columns_only`, `test_ensure_table_runs_migration_and_properties` |
 

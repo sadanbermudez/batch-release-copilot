@@ -214,9 +214,12 @@ def test_seed_is_placeholder_role_accounts_and_idempotent():
 def test_no_personal_email_in_code_or_config():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
-    files = [*(root / "src").rglob("*.py"), *(root / "app").glob("*"), root / "databricks" / "04_build_kb.py",
-             *(root / "scripts").glob("*approv*"), *(root / "scripts").glob("*chain*")]
-    hits = [str(p) for p in files if p.is_file() and "sadanbermudez" in p.read_text(encoding="utf-8", errors="ignore")]
+    import subprocess
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True).stdout.split()
+    files = [root / f for f in tracked] or [*(root / "src").rglob("*.py"), *(root / "app").glob("*")]
+    needles = ["@" + "gmail.com", "sadan" + "bermudez", "dbc-" + "WORKSPACE", "C:/" + "Users/", "C:\\" + "Users\\"]
+    hits = [str(p) for p in files if p.is_file() and p.suffix not in (".png", ".jpg", ".whl", ".parquet")
+            and any(n in p.read_text(encoding="utf-8", errors="ignore") for n in needles)]
     assert not hits, hits
 
 
@@ -482,3 +485,11 @@ def test_timestamps_survive_millisecond_round_trip_and_old_microsecond_rows_stil
     old["row_hash"] = row_hash(old["prev_hash"], old)
     assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.606Z")]) == []
     assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.607Z")]) != []
+
+
+def test_chain_flags_a_decision_outside_the_chain_and_its_duplicate():
+    from brc.agent.approvals import verify_chain
+    rows = [{"decision_id": "d-x", "request_id": "r1", "seq": None}, {"decision_id": "d-y", "request_id": "r1", "seq": None}]
+    problems = verify_chain(rows)
+    assert any("no sequence number" in p for p in problems)
+    assert any("request r1: 2 decisions" in p for p in problems)

@@ -9,7 +9,7 @@ APPROVAL_REQUESTS = [("request_id", "string"), ("batch_id", "string"), ("draft_j
                      ("requested_by", "string"), ("submitted_by", "string"), ("submitted_at", "timestamp")]
 APPROVAL_DECISIONS = [("decision_id", "string"), ("request_id", "string"), ("decision", "string"),
                       ("approver", "string"), ("reason", "string"), ("decided_at", "timestamp"),
-                      # e-signature step and hash chain (added after the first version; see migration_statements)
+                      # acceptance step and hash chain (added after the first version; see migration_statements)
                       ("meaning", "string"), ("draft_sha256", "string"), ("seq", "bigint"),
                       ("prev_hash", "string"), ("row_hash", "string")]
 APPROVERS = [("email", "string"), ("added_at", "timestamp"), ("added_by", "string"),

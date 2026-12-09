@@ -8,7 +8,7 @@ Cases are read from the UC volume copy of eval/cases/cases.jsonl.
 
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
-dbutils.widgets.text("endpoint", "databricks-gpt-oss-120b")
+dbutils.widgets.text("endpoint", "databricks-qwen3-next-80b-a3b-instruct")
 dbutils.widgets.text("limit", "0")
 
 
