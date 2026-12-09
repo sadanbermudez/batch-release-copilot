@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+import "SiLAFramework.proto";
+
+package sila2.org.brclab.reader.platereader.v1;
+
+/* Simulated 96-well absorbance plate reader. */
+service PlateReader {
+  /* Load plate contents (JSON). Simulates the robotic plate transfer from the handler deck to the reader. */
+  rpc LoadPlate (sila2.org.brclab.reader.platereader.v1.LoadPlate_Parameters) returns (sila2.org.brclab.reader.platereader.v1.LoadPlate_Responses) {}
+  /* Set incubation setpoint in degrees C (20-45). */
+  rpc SetTemperature (sila2.org.brclab.reader.platereader.v1.SetTemperature_Parameters) returns (sila2.org.brclab.reader.platereader.v1.SetTemperature_Responses) {}
+  /* Read absorbance of all loaded wells. Returns JSON {well: A}. */
+  rpc ReadAbsorbance (sila2.org.brclab.reader.platereader.v1.ReadAbsorbance_Parameters) returns (sila2.org.brclab.reader.platereader.v1.ReadAbsorbance_Responses) {}
+  /* Clear an error state (e.g. after the lid is closed). */
+  rpc Recover (sila2.org.brclab.reader.platereader.v1.Recover_Parameters) returns (sila2.org.brclab.reader.platereader.v1.Recover_Responses) {}
+  /* idle | busy | error */
+  rpc Get_DeviceState (sila2.org.brclab.reader.platereader.v1.Get_DeviceState_Parameters) returns (sila2.org.brclab.reader.platereader.v1.Get_DeviceState_Responses) {}
+  /* Current incubator temperature in C */
+  rpc Get_CurrentTemperature (sila2.org.brclab.reader.platereader.v1.Get_CurrentTemperature_Parameters) returns (sila2.org.brclab.reader.platereader.v1.Get_CurrentTemperature_Responses) {}
+  /* True when the lid is open */
+  rpc Get_IsLidOpen (sila2.org.brclab.reader.platereader.v1.Get_IsLidOpen_Parameters) returns (sila2.org.brclab.reader.platereader.v1.Get_IsLidOpen_Responses) {}
+}
+
+/* Parameters for LoadPlate */
+message LoadPlate_Parameters {
+  sila2.org.silastandard.String PlateJson = 1;  /* Well contents as JSON */
+}
+
+/* Responses of LoadPlate */
+message LoadPlate_Responses {
+}
+
+/* Parameters for SetTemperature */
+message SetTemperature_Parameters {
+  sila2.org.silastandard.Real TargetCelsius = 1;  /* Setpoint */
+}
+
+/* Responses of SetTemperature */
+message SetTemperature_Responses {
+}
+
+/* Parameters for ReadAbsorbance */
+message ReadAbsorbance_Parameters {
+  sila2.org.silastandard.Integer WavelengthNm = 1;  /* Wavelength 400-750 nm */
+}
+
+/* Responses of ReadAbsorbance */
+message ReadAbsorbance_Responses {
+  sila2.org.silastandard.String ReadingsJson = 1;  /* JSON map well -> absorbance */
+}
+
+/* Parameters for Recover */
+message Recover_Parameters {
+}
+
+/* Responses of Recover */
+message Recover_Responses {
+}
+
+/* Parameters for DeviceState */
+message Get_DeviceState_Parameters {
+}
+
+/* Responses of DeviceState */
+message Get_DeviceState_Responses {
+  sila2.org.silastandard.String DeviceState = 1;  /* idle | busy | error */
+}
+
+/* Parameters for CurrentTemperature */
+message Get_CurrentTemperature_Parameters {
+}
+
+/* Responses of CurrentTemperature */
+message Get_CurrentTemperature_Responses {
+  sila2.org.silastandard.Real CurrentTemperature = 1;  /* Current incubator temperature in C */
+}
+
+/* Parameters for IsLidOpen */
+message Get_IsLidOpen_Parameters {
+}
+
+/* Responses of IsLidOpen */
+message Get_IsLidOpen_Responses {
+  sila2.org.silastandard.Boolean IsLidOpen = 1;  /* True when the lid is open */
+}

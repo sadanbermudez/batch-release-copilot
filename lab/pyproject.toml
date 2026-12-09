@@ -1,0 +1,28 @@
+[project]
+name = "brc-lab"
+version = "0.1.0"
+description = "B5: safe lab-instrument agent (SiLA 2 simulators, MCP tools, approval-gated agent)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "sila2>=0.14,<0.15",
+    "mcp>=1.2",
+    "openai>=1.40",
+    "databricks-sdk>=0.30",
+    "numpy>=1.26",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["llm: needs the live Databricks endpoint"]

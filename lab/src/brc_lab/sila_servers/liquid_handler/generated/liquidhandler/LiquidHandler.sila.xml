@@ -1,0 +1,115 @@
+<Feature xmlns="http://www.sila-standard.org" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Category="handler" FeatureVersion="1.0" MaturityLevel="Verified" Originator="org.brclab" SiLA2Version="1.0" xsi:schemaLocation="http://www.sila-standard.org https://gitlab.com/SiLA2/sila_base/raw/master/schema/FeatureDefinition.xsd">
+  <Identifier>LiquidHandler</Identifier>
+  <DisplayName>LiquidHandler</DisplayName>
+  <Description>Simulated liquid handler with a 96-well deck.</Description>
+  <Command>
+    <Identifier>NewPlate</Identifier>
+    <DisplayName>NewPlate</DisplayName>
+    <Description>Place a fresh empty 96-well plate on the deck.</Description>
+    <Observable>No</Observable>
+  </Command>
+  <Command>
+    <Identifier>RunTransfers</Identifier>
+    <DisplayName>RunTransfers</DisplayName>
+    <Description>Execute transfers given as JSON [{source, well, volume_ul}, ...] in order; stops at first error.</Description>
+    <Observable>No</Observable>
+    <Parameter>
+      <Identifier>TransfersJson</Identifier>
+      <DisplayName>TransfersJson</DisplayName>
+      <Description>Transfer list</Description>
+      <DataType>
+        <Basic>String</Basic>
+      </DataType>
+    </Parameter>
+    <Response>
+      <Identifier>Executed</Identifier>
+      <DisplayName>Executed</DisplayName>
+      <Description>Number of transfers done</Description>
+      <DataType>
+        <Basic>Integer</Basic>
+      </DataType>
+    </Response>
+    <DefinedExecutionErrors>
+      <Identifier>TipMissing</Identifier>
+      <Identifier>UnknownSource</Identifier>
+      <Identifier>VolumeOutOfRange</Identifier>
+      <Identifier>SourceEmpty</Identifier>
+      <Identifier>WellOverflow</Identifier>
+      <Identifier>InvalidParameter</Identifier>
+      <Identifier>DeviceInError</Identifier>
+    </DefinedExecutionErrors>
+  </Command>
+  <Command>
+    <Identifier>ExportPlate</Identifier>
+    <DisplayName>ExportPlate</DisplayName>
+    <Description>Return the plate contents as JSON (for LoadPlate on the reader).</Description>
+    <Observable>No</Observable>
+    <Response>
+      <Identifier>PlateJson</Identifier>
+      <DisplayName>PlateJson</DisplayName>
+      <Description>Plate contents</Description>
+      <DataType>
+        <Basic>String</Basic>
+      </DataType>
+    </Response>
+  </Command>
+  <Command>
+    <Identifier>Recover</Identifier>
+    <DisplayName>Recover</DisplayName>
+    <Description>Clear an error state.</Description>
+    <Observable>No</Observable>
+  </Command>
+  <Property>
+    <Identifier>DeviceState</Identifier>
+    <DisplayName>DeviceState</DisplayName>
+    <Description>idle | busy | error</Description>
+    <Observable>No</Observable>
+    <DataType>
+      <Basic>String</Basic>
+    </DataType>
+  </Property>
+  <Property>
+    <Identifier>Sources</Identifier>
+    <DisplayName>Sources</DisplayName>
+    <Description>JSON of the loaded sources with remaining volume (protein concentrations are not exposed)</Description>
+    <Observable>No</Observable>
+    <DataType>
+      <Basic>String</Basic>
+    </DataType>
+  </Property>
+  <DefinedExecutionError>
+    <Identifier>TipMissing</Identifier>
+    <DisplayName>TipMissing</DisplayName>
+    <Description>TipMissing</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>UnknownSource</Identifier>
+    <DisplayName>UnknownSource</DisplayName>
+    <Description>UnknownSource</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>VolumeOutOfRange</Identifier>
+    <DisplayName>VolumeOutOfRange</DisplayName>
+    <Description>VolumeOutOfRange</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>SourceEmpty</Identifier>
+    <DisplayName>SourceEmpty</DisplayName>
+    <Description>SourceEmpty</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>WellOverflow</Identifier>
+    <DisplayName>WellOverflow</DisplayName>
+    <Description>WellOverflow</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>InvalidParameter</Identifier>
+    <DisplayName>InvalidParameter</DisplayName>
+    <Description>InvalidParameter</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>DeviceInError</Identifier>
+    <DisplayName>DeviceInError</DisplayName>
+    <Description>DeviceInError</Description>
+  </DefinedExecutionError>
+</Feature>
