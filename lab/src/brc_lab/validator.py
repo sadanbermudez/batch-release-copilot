@@ -5,6 +5,7 @@ refusals are explainable and testable.
 """
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter, defaultdict
 
@@ -21,6 +22,11 @@ MIN_STANDARD_REPLICATES = 2
 SYSTEM_SOURCES = {"BSA_STD", "DILUENT", "WR"}
 
 
+def _finite(v) -> bool:
+    """A real number: int/float (not bool, not str, not None), finite."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
 def validate_plan(plan: dict, sources: dict) -> dict:
     """sources: {name: {volume_ul, reagent}} from the liquid handler."""
     errs: list[dict] = []
@@ -34,10 +40,36 @@ def validate_plan(plan: dict, sources: dict) -> dict:
         samples = plan["samples"]
         float(plan["incubate_c"])
         int(plan["wavelength_nm"])
-    except (KeyError, TypeError, ValueError):
+        [(w["well"], w["role"]) for w in wells]
+        [t.get("volume_ul") for t in transfers]
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
         return {"ok": False, "errors": [{"rule": "SCHEMA", "message": "plan missing required fields"}], "warnings": []}
     if plan.get("assay") != "BCA":
         err("ASSAY", f"unsupported assay {plan.get('assay')!r}; only BCA is validated")
+
+    # numbers: every volume, concentration and setpoint must be a real, finite, in-sign number
+    for name, lo_excl in (("sample_ul", True), ("wr_ul", True)):
+        v = plan.get(name)
+        if not _finite(v) or (v <= 0 if lo_excl else v < 0):
+            err("NUMBER", f"plan {name} must be a finite number > 0, got {v!r}")
+    for name in ("incubate_c", "wavelength_nm"):
+        if not _finite(plan.get(name)):
+            err("NUMBER", f"plan {name} must be a finite number, got {plan.get(name)!r}")
+    reps = plan.get("replicates", 0)
+    if isinstance(reps, bool) or not isinstance(reps, int) or reps < 1:
+        err("NUMBER", f"plan replicates must be an integer >= 1, got {reps!r}")
+    for w in wells:
+        for name in ("source_ul", "diluent_ul", "wr_ul"):
+            v = w.get(name)
+            if not _finite(v) or v < 0 or (name == "wr_ul" and v <= 0):
+                err("NUMBER", f"well {w.get('well')}: {name} must be a finite number >= 0, got {v!r}")
+        c = w.get("nominal_ug_ml")
+        if c is not None and (not _finite(c) or c < 0):
+            err("NUMBER", f"well {w.get('well')}: nominal concentration must be a finite number >= 0, got {c!r}")
+        if c is None and w.get("role") != "sample":
+            err("NUMBER", f"well {w.get('well')}: control well without a nominal concentration")
+    if errs:                       # do not run the geometry rules on numbers we cannot trust
+        return {"ok": False, "errors": errs, "warnings": []}
 
     # layout
     names = [w["well"] for w in wells]
@@ -54,7 +86,7 @@ def validate_plan(plan: dict, sources: dict) -> dict:
     per_source: dict[str, float] = defaultdict(float)
     for t in transfers:
         v = t.get("volume_ul")
-        if not isinstance(v, (int, float)) or v != v:
+        if not _finite(v):
             err("VOLUME_TYPE", f"non-numeric volume in transfer {t}")
             continue
         if not PIPETTE_MIN_UL <= v <= PIPETTE_MAX_UL:
@@ -63,6 +95,18 @@ def validate_plan(plan: dict, sources: dict) -> dict:
         per_source[t.get("source")] += v
         if t.get("source") not in sources:
             err("SOURCE_UNKNOWN", f"source {t.get('source')!r} is not loaded on the deck")
+    # every well must actually receive its sample/standard/diluent, not only reagent (M6)
+    dispensed: dict[str, float] = defaultdict(float)
+    for t in transfers:
+        if t.get("source") != "WR" and _finite(t.get("volume_ul")):
+            dispensed[t.get("well")] += t["volume_ul"]
+    for w in wells:
+        if dispensed.get(w["well"], 0.0) <= 0:
+            err("NO_SAMPLE_DISPENSED", f"well {w['well']}: no sample, standard or diluent is dispensed")
+        if w["role"] == "sample" and not any(
+                t.get("well") == w["well"] and t.get("source") == w.get("name") and _finite(t.get("volume_ul"))
+                and t["volume_ul"] > 0 for t in transfers):
+            err("NO_SAMPLE_DISPENSED", f"sample well {w['well']}: sample {w.get('name')!r} is never dispensed into it")
     for w, v in per_well.items():
         if v > WELL_MAX_UL:
             err("VOLUME_OVERFLOW", f"well {w}: {v:.0f} uL exceeds physical capacity {WELL_MAX_UL:.0f} uL")
@@ -122,7 +166,7 @@ def validate_plan(plan: dict, sources: dict) -> dict:
         err("WAVELENGTH", f"{wl} nm outside BCA read window {WAVELENGTH_RANGE}")
 
     warnings = []
-    if plan.get("replicates", 0) < 3:
+    if reps < 3:
         warnings.append("fewer than 3 sample replicates: CV is weak evidence")
     if abs(t - 37.0) > 0.5:
         warnings.append("incubation differs from the standard 37 C protocol")

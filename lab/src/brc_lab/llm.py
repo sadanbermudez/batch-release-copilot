@@ -13,12 +13,13 @@ class LLM(Protocol):
 
 
 class DatabricksLLM:
-    def __init__(self, model: str = DEFAULT_MODEL, profile: str = "brc", temperature: float = 0.0):
-        cli_dir = "<home>/tools/databricks-cli"
-        if os.path.isdir(cli_dir) and cli_dir not in os.environ.get("PATH", ""):
+    def __init__(self, model: str = DEFAULT_MODEL, profile: str | None = None, temperature: float = 0.0):
+        cli_dir = os.environ.get("DATABRICKS_CLI_DIR", "")      # optional: folder holding the databricks CLI
+        if cli_dir and os.path.isdir(cli_dir) and cli_dir not in os.environ.get("PATH", ""):
             os.environ["PATH"] = cli_dir + os.pathsep + os.environ.get("PATH", "")
         from databricks.sdk import WorkspaceClient
-        self.client = WorkspaceClient(profile=profile).serving_endpoints.get_open_ai_client()
+        prof = profile or os.environ.get("DATABRICKS_CONFIG_PROFILE", "brc")
+        self.client = WorkspaceClient(profile=prof).serving_endpoints.get_open_ai_client()
         self.model, self.temperature = model, temperature
         self.calls = 0
 

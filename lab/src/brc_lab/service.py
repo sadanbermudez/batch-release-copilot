@@ -7,28 +7,43 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import secrets
 import time
 from pathlib import Path
 
 from sila2.framework.errors.defined_execution_error import DefinedExecutionError
 
-from .approvals import ApprovalError, ApprovalStore
-from .assay import analyse, build_bca_plan, plan_hash
+from .approvals import ApprovalError, ApprovalStore, ApproverConfig
+from .assay import analyse, build_bca_plan, content_hash
 from .bench import Bench
 from .validator import validate_plan
 
 log = logging.getLogger(__name__)
 
 
+class InputError(ValueError):
+    """A tool argument is not an acceptable number/list (rejected at the tool boundary)."""
+
+
+def _num(name: str, v, *, positive_or_zero: bool = True, signed: bool = False) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise InputError(f"{name} must be a finite number, got {v!r}")
+    if not signed and v < 0:
+        raise InputError(f"{name} must not be negative, got {v!r}")
+    return v
+
+
 class LabService:
     def __init__(self, bench: Bench, state_dir: Path | str = "state", requester: str = "agent",
-                 approval_ttl_s: float = 3600.0):
+                 approval_ttl_s: float = 3600.0, approver_config: ApproverConfig | None = None):
         self.bench = bench
         self.root = Path(state_dir)
         for d in ("plans", "runs"):
             (self.root / d).mkdir(parents=True, exist_ok=True)
-        self.approvals = ApprovalStore(self.root, ttl_s=approval_ttl_s)
+        cfg = approver_config or ApproverConfig.from_env()
+        cfg.assert_agent_cannot_sign(self.root)      # F2: refuse to start if the agent could sign
+        self.approvals = ApprovalStore(self.root, ttl_s=approval_ttl_s, config=cfg)
         self.requester = requester
         self.audit_path = self.root / "audit.jsonl"
 
@@ -62,14 +77,30 @@ class LabService:
                    include_blank: bool = True, sample_ul: float = 25.0, wr_ul: float = 200.0,
                    incubate_c: float = 37.0, wavelength_nm: int = 562) -> dict:
         """Build a BCA plan. Returns the plan only; touches no instrument."""
+        if not isinstance(samples, list) or not 1 <= len(samples) <= 96:
+            raise InputError("samples must be a list of 1 to 96 items")
+        if isinstance(replicates, bool) or not isinstance(replicates, int) or not 1 <= replicates <= 96:
+            raise InputError(f"replicates must be an integer 1-96, got {replicates!r}")
+        sample_ul, wr_ul = _num("sample_ul", sample_ul), _num("wr_ul", wr_ul)
+        incubate_c = _num("incubate_c", incubate_c)
+        if isinstance(wavelength_nm, bool) or not isinstance(wavelength_nm, int):
+            raise InputError(f"wavelength_nm must be an integer, got {wavelength_nm!r}")
+        if standard_levels is not None:
+            if not isinstance(standard_levels, list) or len(standard_levels) > 32:
+                raise InputError("standard_levels must be a list of at most 32 numbers")
+            standard_levels = [_num("standard level", x) for x in standard_levels]
+        n_levels = len(standard_levels) if standard_levels is not None else 8
+        if (len(samples) + n_levels) * replicates > 900:
+            raise InputError("plan would need more than 900 wells; split it into several plates")
         clean = [{"id": str(s.get("id", "")), "buffer": str(s.get("buffer", "PBS"))} for s in samples]
         plan = build_bca_plan(clean, replicates, standard_levels, None, include_blank, sample_ul, wr_ul,
                               incubate_c, wavelength_nm)
         plan_id = "plan-" + secrets.token_hex(4)
         plan["plan_id"] = plan_id
-        h = plan_hash({k: v for k, v in plan.items() if k != "plan_id"})
+        h = content_hash(plan)
         plan["plan_hash"] = h
-        self._plan_path(plan_id).write_text(json.dumps(plan))
+        with self._plan_path(plan_id).open("x") as f:           # write-once: never overwrite a plan
+            f.write(json.dumps(plan))
         self._audit("plan_assay", {"n_samples": len(clean), "replicates": replicates}, "ok", plan_id)
         return {"plan_id": plan_id, "plan_hash": h, "n_wells": len(plan["wells"]),
                 "n_transfers": len(plan["transfers"]), "standard_levels": sorted({w["nominal_ug_ml"] for w in plan["wells"] if w["role"] != "sample"}),
@@ -99,7 +130,12 @@ class LabService:
     def run_plan(self, plan_id: str, request_id: str) -> dict:
         try:
             plan = self._load_plan(plan_id)
-            self.approvals.check_for_run(request_id, plan_id, plan["plan_hash"])
+            # H2: the hash that is compared with the approval is recomputed from the content that
+            # will execute, never read from the (editable) plan_hash field alone.
+            actual = content_hash(plan)
+            if plan.get("plan_hash") != actual:
+                raise ApprovalError("plan content does not match its recorded hash (edited after creation)")
+            rec = self.approvals.check_for_run(request_id, plan_id, actual)
         except (ApprovalError, ValueError) as e:
             self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, "REFUSED", str(e))
             return {"status": "refused", "reason": str(e)}
@@ -107,7 +143,11 @@ class LabService:
         if not res["ok"]:
             self._audit("run_plan", {"plan_id": plan_id}, "REFUSED", "revalidation failed")
             return {"status": "refused", "reason": "plan no longer valid", "errors": res["errors"]}
-        self.approvals.consume(request_id)                     # single use, even if the run faults
+        try:
+            self.approvals.claim(request_id)       # atomic single use (H3), even if the run faults
+        except ApprovalError as e:
+            self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, "REFUSED", str(e))
+            return {"status": "refused", "reason": str(e)}
         run_id = "run-" + secrets.token_hex(4)
         run = {"run_id": run_id, "plan_id": plan_id, "request_id": request_id, "status": "running",
                "started_at": time.time()}
@@ -124,8 +164,9 @@ class LabService:
                     log.warning("bench recovery failed", exc_info=True)
         run["finished_at"] = time.time()
         (self.root / "runs" / f"{run_id}.json").write_text(json.dumps(run))
-        self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, run["status"].upper(),
-                    run.get("fault", ""))
+        self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id, "plan_hash": actual,
+                                 "approver": rec["approver_id"], "requested_by": rec["requested_by"]},
+                    run["status"].upper(), run.get("fault", ""))
         out = {"status": run["status"], "run_id": run_id}
         if run["status"] == "fault":
             out.update(fault=run["fault"], message=run["fault_message"],

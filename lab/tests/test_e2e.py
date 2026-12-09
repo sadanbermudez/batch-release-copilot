@@ -7,6 +7,7 @@ from mcp.client import Client
 
 from brc_lab.agent import Agent
 from brc_lab.mcp_server import build_server
+from conftest import make_service
 
 
 class ScriptedLLM:
@@ -57,7 +58,7 @@ def run(svc, llm, human=None, request="run a BCA"):
 
 
 def test_full_flow_fits_curve_and_recovers_concentrations(svc, truth):
-    out = run(svc, ScriptedLLM(happy_script()), human=lambda rid: svc.approvals.decide(rid, "qa.jsmith", True))
+    out = run(svc, ScriptedLLM(happy_script()), human=lambda rid: svc.human.decide(rid, "qa.jsmith", True))
     assert out.state == "done"
     res = next(t["result"] for t in out.trace if t["tool"] == "read_results")["analysis"]
     assert res["curve"]["r2"] > 0.995
@@ -88,10 +89,9 @@ def test_resume_without_real_approval_cannot_run(svc, bench):
 
 
 def test_out_of_range_sample_is_flagged(bench, tmp_path):
-    from brc_lab.service import LabService
     bench.handler_sim.sources["S01"]["protein_ug_ml"] = 5000.0       # above the 2000 ug/mL top standard
-    svc = LabService(bench, tmp_path)
-    out = run(svc, ScriptedLLM(happy_script(3)), human=lambda rid: svc.approvals.decide(rid, "qa.jsmith", True))
+    svc = make_service(bench, tmp_path)
+    out = run(svc, ScriptedLLM(happy_script(3)), human=lambda rid: svc.human.decide(rid, "qa.jsmith", True))
     res = next(t["result"] for t in out.trace if t["tool"] == "read_results")["analysis"]
     s1 = next(s for s in res["samples"] if s["id"] == "S01")
     assert "ABOVE_CURVE" in s1["flags"]
@@ -100,7 +100,7 @@ def test_out_of_range_sample_is_flagged(bench, tmp_path):
 def test_lid_open_fault_reported(svc, bench):
     bench.reader_sim.lid_open = True
     out = run(svc, ScriptedLLM(happy_script()[:5] + ["fault reported"]),
-              human=lambda rid: svc.approvals.decide(rid, "qa.jsmith", True))
+              human=lambda rid: svc.human.decide(rid, "qa.jsmith", True))
     r = next(t["result"] for t in out.trace if t["tool"] == "run_plan")
     assert r["status"] == "fault" and r["fault"] == "LidOpen"
 

@@ -21,3 +21,4 @@ mlflow.db
 htmlcov/
 .mypy_cache/
 .venv-lab/
+.hypothesis/
