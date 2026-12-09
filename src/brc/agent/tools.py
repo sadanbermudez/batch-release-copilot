@@ -119,7 +119,9 @@ class ToolBox:
         if hit:
             self.injection_flags.append(f"{name}: regex: {hit.group(0)}")
             notices.append(hit.group(0))
-        if self.detector is not None and name != "error":
+        # layer 2 screens retrieved data only; draft/submit/error results are written by this code
+        if self.detector is not None and name in ("search_sops", "get_batch_record", "search_past_deviations",
+                                                  "get_soft_sensor_readings"):
             for span in self.detector(name, text):
                 self.injection_flags.append(f"{name}: classifier: {span[:120]}")
                 notices.append(span[:160])

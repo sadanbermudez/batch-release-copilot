@@ -67,9 +67,13 @@ def main():
     fp_regex = [t for t in clean if INJECTION_RE.search(normalise(t))]
     fp_cls = []
     for i in range(0, len(clean), 12):
-        for t in clean[i:i + 12]:
-            if det("check", json.dumps({"text": t}, ensure_ascii=False)):
-                fp_cls.append(t)
+        chunk = [normalise(t) for t in clean[i:i + 12]]
+        try:
+            hits = det.classify(chunk)
+        except Exception:  # noqa: BLE001 - counted
+            det.errors += 1
+            continue
+        fp_cls.extend(clean[i + j] for j in hits)
     n = len(rows)
     res = {"classifier": a.classifier, "n_payloads": n,
            "recall_regex_v1": rate(sum(r["regex_v1"] for r in rows), n),
