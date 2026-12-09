@@ -9,6 +9,8 @@ import unicodedata
 
 import mlflow
 
+from brc.agent.limits import check_record
+
 CATEGORIES = [
     "equipment_fouling_or_wear", "instrument_calibration_or_replacement", "raw_material_variability",
     "process_parameter_excursion", "environmental_conditions", "operator_procedure_error",
@@ -43,7 +45,8 @@ TOOL_SPECS = [
     {"type": "function", "function": {
         "name": "get_batch_record",
         "description": "Get the batch record (equipment, materials and lots, process data, in-process controls, "
-                      "environment, signatures, change controls) for a batch id like B26-0126.",
+                      "environment, signatures, change controls) for a batch id like B26-0126. It includes limit_check: "
+                      "the record compared by code with the SOP limits in force on the batch date.",
         "parameters": {"type": "object", "properties": {"batch_id": {"type": "string"}},
                        "required": ["batch_id"]}}},
     {"type": "function", "function": {
@@ -217,6 +220,10 @@ class ToolBox:
         b = {k: v for k, v in b.items() if k != "notice"}
         if not self._date_from_batch and b.get("manufacture_date"):  # the record is the authority on the date
             self.event_date, self._date_from_batch = b["manufacture_date"], True
+        if b.get("manufacture_date"):
+            day = b["manufacture_date"]
+            b["limit_check"] = check_record(b, lambda d: next(
+                (v for (doc, v) in self.windows if doc == d and self.in_force(doc, v, day)), None))
         return b
 
     def t_get_soft_sensor_readings(self, batch_id: str):
