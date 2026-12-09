@@ -1,5 +1,5 @@
 """Log the ResponsesAgent to MLflow, register it in UC as workspace.brc.deviation_agent, set alias champion.
-Usage: python scripts/log_register_agent.py --endpoint databricks-gpt-oss-120b [--alias champion]
+Usage: python scripts/log_register_agent.py --endpoint databricks-qwen3-next-80b-a3b-instruct [--alias champion]
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ from mlflow.models.resources import (  # noqa: E402
 )
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--endpoint", default="databricks-gpt-oss-120b")
+ap.add_argument("--endpoint", default="databricks-qwen3-next-80b-a3b-instruct")
 ap.add_argument("--alias", default="champion")
 a = ap.parse_args()
 name = "workspace.brc.deviation_agent"

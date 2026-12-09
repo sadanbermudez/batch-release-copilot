@@ -288,32 +288,197 @@ def test_grants_agent_has_no_write_app_writes_requests_and_decisions_only():
     assert not any(s.startswith("GRANT MODIFY") and "approvers" in s for s in g)
 
 
-# ---- deployed endpoint path: the endpoint writes nothing, the App records the request as the signed-in user ----
-def test_deferred_backend_writes_nothing_and_hands_the_row_to_the_app(monkeypatch):
+# ---- deployed endpoint path: the endpoint writes nothing and keeps nothing; a person starts the request ----
+def _deferred_agent(monkeypatch, script_submits=True):
     import mlflow
-    from mlflow.types.responses import ResponsesAgentRequest
 
-    from brc.agent.backends import DeferredQueueBackend, request_insert
+    from brc.agent.backends import DeferredQueueBackend
     from brc.agent.responses_agent import DeviationAgent
     mlflow.tracing.disable()
     monkeypatch.setattr(agent_mod, "Chat", _fake_chat_with_submit())
     local = LocalBackend()
     b = DeferredQueueBackend.__new__(DeferredQueueBackend)        # no Databricks client in unit tests
-    b.pending = []
     for attr in ("search", "get_batch", "soft_sensor"):
         setattr(b, attr, getattr(local, attr))
     a = DeviationAgent()
     a._backend = b
+    return a
+
+
+def _call(a, who):
+    from mlflow.types.responses import ResponsesAgentRequest
     r = a.predict(ResponsesAgentRequest(input=[{"role": "user", "content": "Batch B26-0128: t"}],
-                                        custom_inputs={"requested_by": "Alice@x.org"}))
-    out = json.loads(r.output[0].content[0]["text"])
-    row = out["queue_row"]
-    assert out["approval"]["status"] == "PENDING" and row["request_id"] == out["approval"]["request_id"]
-    assert "requested_by" not in row                                # the endpoint does not decide who requested
-    assert ":q" in request_insert("c.s") and "requested_by" in request_insert("c.s")
+                                        custom_inputs={"requested_by": who}))
+    return json.loads(r.output[0].content[0]["text"])
 
 
-def test_app_records_the_request_with_the_header_identity():
+def test_endpoint_returns_no_queue_row_and_no_internal_data(monkeypatch):
+    out = _call(_deferred_agent(monkeypatch), "Alice@x.org")
+    assert "queue_row" not in out and "evidence_log" not in out and "tool_args" not in out and "raw_final" not in out
+    assert out["approval"] == {"status": "NOT_SUBMITTED", "request_id": None, "note": "Only QA can approve."}
+
+
+def test_n1_one_users_draft_never_reaches_another_user(monkeypatch):
+    """Re-audit N1: Alice's call submits; Bob's next call (same long-lived agent) must carry nothing of hers."""
+    a = _deferred_agent(monkeypatch)
+    _call(a, "alice@x.org")
+    assert not hasattr(a._backend, "pending")
+    monkeypatch.setattr(agent_mod, "Chat", _fake_chat_no_submit())
+    out = _call(a, "bob@x.org")
+    assert "queue_row" not in json.dumps(out) and out["approval"]["request_id"] is None
+
+
+def _fake_chat_no_submit():
+    final = {"hypotheses": [], "security_notes": [], "refusal": "out of scope"}
+
+    class FakeChat:
+        def __init__(self, endpoint, client=None, max_tokens=0):
+            self.in_tokens = self.out_tokens = self.calls = 0
+            self.llm_seconds = 0.0
+
+        def __call__(self, messages, tools=None):
+            return types.SimpleNamespace(content=json.dumps(final), tool_calls=None)
+
+        def cost_usd(self):
+            return 0.0
+    return FakeChat
+
+
+def test_request_id_must_be_unique_in_insert():
+    st = MemoryStore()
+    assert st.insert_request({"request_id": "x", "batch_id": "b", "draft_json": "a", "requested_by": "a@x.org",
+                              "submitted_by": "s"})
+    assert not st.insert_request({"request_id": "x", "batch_id": "b", "draft_json": "other", "requested_by": "b@x.org",
+                                  "submitted_by": "s"})
+    seen = []
+    SqlStore(lambda q, p=None: seen.append(q) or [], "c.s").insert_request(
+        {"request_id": "x", "batch_id": "b", "draft_json": "a", "requested_by": "a@x.org", "submitted_by": "s"})
+    assert "x.request_id = :r" in seen[0]
+
+
+def test_chain_flags_unsequenced_rows_and_two_decisions_per_request():
+    st = MemoryStore(approvers=["b@x.org"], requests=[req("r1")])
+    sign(st, "b@x.org", "r1")
+    rows = st.chain_rows()
+    assert verify_chain(rows) == []
+    assert any("no sequence" in p for p in verify_chain(rows + [dict(rows[0], seq=None, decision_id="zz")]))
+    two = dict(rows[0], seq=2, decision_id="d2", prev_hash=rows[0]["row_hash"])
+    two["row_hash"] = row_hash(two["prev_hash"], two)
+    assert any("one decision per request" in p for p in verify_chain(rows + [two]))
+
+
+def test_app_never_records_a_queue_row():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "app" / "app.py").read_text(encoding="utf-8")
-    assert '"q": who, "s": "service:deviation-agent"' in src
+    assert "request_insert" not in src and "PENDING" in src
+
+
+# ---- F5: defects seen in the live run (2026-12-09) ----
+from brc.agent.approvals import LEGACY_NOTE, VOID, request_approval, void_request  # noqa: E402
+from brc.agent.citations import fill_citations  # noqa: E402
+from brc.agent.render import evidence_line  # noqa: E402
+
+
+def test_f5_service_requested_request_can_never_be_decided():
+    for by in ("service:deviation-agent", "", None, "not-an-email"):
+        st = MemoryStore(approvers=["bob@x.org"], requests=[req("r9", by=by)])
+        with pytest.raises(Forbidden, match="legacy"):
+            sign(st, "bob@x.org", "r9")
+        assert st.decisions == []
+
+
+def test_f5_sql_decision_insert_requires_a_human_requester():
+    seen = []
+    st = SqlStore(lambda stmt, p=None: seen.append(stmt) or [], "c.s")
+    st.insert_decision({"decision_id": "d", "request_id": "r", "decision": "APPROVED", "approver": "b@x.org",
+                        "reason": "x", "decided_at": "2026-12-09T10:00:00Z", "meaning": "m", "draft_sha256": "h",
+                        "seq": 1, "prev_hash": GENESIS, "row_hash": "z"})
+    ins = seen[0]
+    assert "RLIKE" in ins and "NOT startswith" in ins and "AND NOT (lower" not in ins and "approvers a" in ins
+
+
+def test_f5_void_is_append_only_chained_and_only_for_no_human_requester():
+    st = MemoryStore(approvers=["bob@x.org"], requests=[req("old", by="service:deviation-agent"), req("new")])
+    row = void_request(st, "old")
+    assert row["decision"] == VOID and st.requests["old"]["requested_by"] == "service:deviation-agent"
+    assert verify_chain(st.chain_rows()) == []
+    with pytest.raises(Forbidden):
+        void_request(st, "old")  # already decided
+    with pytest.raises(Forbidden):
+        void_request(st, "new")  # human request is never voided
+    assert sign(st, "bob@x.org", "new")["seq"] == 2 and verify_chain(st.chain_rows()) == []
+
+
+def test_f5_sql_void_insert_skips_approver_rule_but_needs_no_human_requester():
+    seen = []
+    st = SqlStore(lambda stmt, p=None: seen.append(stmt) or [], "c.s")
+    st.insert_decision({"decision_id": "d", "request_id": "r", "decision": VOID, "approver": "system:void-legacy",
+                        "reason": "x", "decided_at": "2026-12-09T10:00:00Z", "meaning": "m", "draft_sha256": "h",
+                        "seq": 1, "prev_hash": GENESIS, "row_hash": "z"})
+    assert "AND NOT (lower" in seen[0] and "approvers a" not in seen[0]
+
+
+def test_f5_request_approval_by_human_once_per_draft():
+    st = MemoryStore()
+    rid = request_approval(st, "Alice@x.org", "B26-0128", DRAFT)
+    assert st.requests[rid]["requested_by"] == "alice@x.org"
+    with pytest.raises(Forbidden, match="already"):
+        request_approval(st, "alice@x.org", "B26-0128", DRAFT)
+    with pytest.raises(Forbidden):
+        request_approval(st, "service:deviation-agent", "B26-0128", DRAFT + " ")
+    assert len(st.requests) == 1
+
+
+def test_f5_sql_request_insert_is_guarded_by_draft_hash():
+    seen = []
+    st = SqlStore(lambda stmt, p=None: seen.append(stmt) or [], "c.s")
+    st.insert_request({"request_id": "r", "batch_id": "b", "draft_json": DRAFT, "requested_by": "a@x.org",
+                       "submitted_by": "service:brc-app"})
+    assert "WHERE NOT EXISTS" in seen[0] and "sha2(x.draft_json, 256)" in seen[0]
+
+
+EVID = [{"rank": 1, "evidence": [
+    {"doc_id": "SOP-QA-001", "version": "v3", "section": "6.2", "fact": "f"},
+    {"doc_id": "DEV-2026-007", "version": "-", "section": "all", "fact": "g"},
+    {"doc_id": "SOP-QA-001", "version": "v3", "section": "6.2", "fact": "dup"}]}]
+
+
+def test_f5_draft_citations_are_filled_from_evidence():
+    d = fill_citations({"batch_id": "B26-0128", "citations": []}, EVID)
+    assert d["citations"] == [{"doc_id": "SOP-QA-001", "version": "v3", "section": "6.2"},
+                              {"doc_id": "DEV-2026-007", "section": "all"}]
+
+
+def test_f5_guard_output_fills_draft_citations():
+    box = types.SimpleNamespace(drafts={"DRAFT-1": {"batch_id": "B26-0128", "citations": []}}, submitted=[],
+                                results=[], log=[], injection_flags=[],
+                                citation_ok=lambda d, v: (True, ""))
+    raw = {"hypotheses": [{"rank": 1, "root_cause_category": "documentation_error", "summary": "s", "confidence": 0.5,
+                           "evidence": [{"doc_id": "SOP-QA-001", "version": "v3", "section": "6.2", "fact": "f"}]}]}
+    out = agent_mod.guard_output(raw, box)
+    assert out["draft_report"]["citations"]
+
+
+def test_f5_evidence_line_renders_sections_properly():
+    assert evidence_line({"doc_id": "B26-0128", "section": "all", "fact": "x"}) == "- B26-0128 (all sections): x"
+    assert evidence_line({"doc_id": "SOP-QA-001", "version": "v3", "section": "6.2", "fact": "x"}) == \
+        "- SOP-QA-001 v3 \u00a76.2: x"
+    assert evidence_line({"doc_id": "B26-0128", "version": "-", "section": "", "fact": "x"}) == "- B26-0128: x"
+    assert "sall" not in evidence_line({"doc_id": "B", "section": "all", "fact": "x"})
+
+
+def test_f5_legacy_note_text():
+    assert LEGACY_NOTE == "legacy: no human requester, cannot be decided"
+
+
+def test_timestamps_survive_millisecond_round_trip_and_old_microsecond_rows_still_verify():
+    from brc.agent.approvals import now_ms
+    st = MemoryStore(approvers=["b@x.org"], requests=[req("r1")])
+    sign(st, "b@x.org", "r1")
+    row = st.decisions[0]
+    assert canon_ts(row["decided_at"]).endswith("000Z") or len(canon_ts(now_ms())) == 27
+    # a row hashed over microseconds, returned by the SQL API as milliseconds
+    old = dict(row, decided_at="2026-12-09T21:06:19.606123Z")
+    old["row_hash"] = row_hash(old["prev_hash"], old)
+    assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.606Z")]) == []
+    assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.607Z")]) != []

@@ -112,7 +112,7 @@ def test_decide_unknown_request_and_blank_user():
 
 
 def test_decide_is_case_insensitive_and_records_once():
-    store = MemoryStore(approvers=["QA@x.org"], requests=[{"request_id": "r1", "requested_by": "Svc", "submitted_by": "svc"}])
+    store = MemoryStore(approvers=["QA@x.org"], requests=[{"request_id": "r1", "requested_by": "Req@x.org", "submitted_by": "service:a"}])
     row = sign(store, " QA@X.org ", "r1", "REJECTED", " reason ")
     assert row["approver"] == "qa@x.org" and row["reason"] == "reason"
     with pytest.raises(Forbidden) as e:
@@ -129,7 +129,7 @@ def test_sql_store_reports_failure_when_database_rule_blocks_insert():
         if "FROM c.s.approvers" in stmt and stmt.startswith("SELECT"):
             return [{"x": 1}]
         if "FROM c.s.approval_requests" in stmt and stmt.startswith("SELECT"):
-            return [{"request_id": "r1", "requested_by": "svc", "submitted_by": "svc"}]
+            return [{"request_id": "r1", "requested_by": "req@x.org", "submitted_by": "svc"}]
         return []  # no decision row exists, even after the INSERT
     with pytest.raises(Forbidden) as e:
         sign(SqlStore(sql, "c.s"), "qa@x.org", "r1", "APPROVED", "ok")

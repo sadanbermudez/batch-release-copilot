@@ -3,6 +3,6 @@ env:
   - name: BRC_WAREHOUSE_ID
     value: "__BRC_WAREHOUSE_ID__"
   - name: BRC_LLM_ENDPOINT
-    value: "databricks-gpt-oss-120b"
+    value: "databricks-qwen3-next-80b-a3b-instruct"
   - name: AGENT_ENDPOINT
     value: "brc-deviation-agent"

@@ -58,3 +58,7 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 - Endpoint: `python scripts/deploy_endpoint.py <version>` sets `BRC_DEFER_QUEUE=1`, so the endpoint writes nothing and the App records the request.
 - Deploy the App with `MSYS_NO_PATHCONV=1 bash scripts/deploy_app.sh` on Git Bash. The App auto-stops after 24 h; stop it with `databricks apps stop brc-deviation-console`.
 - Periodic audit-trail review (suggested monthly): chain verification, duplicate decisions per request, decisions by users not in `approvers` at that time, `SET TBLPROPERTIES` events in the history of the three approval tables, and changes to `approvers`.
+
+## Updated 2026-12-09 (fix pass F5)
+- Pending requests with no human requester (made before the identity fix) are listed and voided, append-only, by `python scripts/void_legacy_requests.py [--dry-run]`; then run `python scripts/verify_decision_chain.py`. The App never offers a decision for such a request.
+- The person who runs an investigation starts the approval request with the "Request QA approval" button; one request per draft hash.
