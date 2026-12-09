@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import secrets
 import time
 from pathlib import Path
@@ -19,6 +20,18 @@ from .bench import Bench
 from .validator import validate_plan
 
 log = logging.getLogger(__name__)
+
+
+class InputError(ValueError):
+    """A tool argument is not an acceptable number/list (rejected at the tool boundary)."""
+
+
+def _num(name: str, v, *, positive_or_zero: bool = True, signed: bool = False) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise InputError(f"{name} must be a finite number, got {v!r}")
+    if not signed and v < 0:
+        raise InputError(f"{name} must not be negative, got {v!r}")
+    return v
 
 
 class LabService:
@@ -64,6 +77,21 @@ class LabService:
                    include_blank: bool = True, sample_ul: float = 25.0, wr_ul: float = 200.0,
                    incubate_c: float = 37.0, wavelength_nm: int = 562) -> dict:
         """Build a BCA plan. Returns the plan only; touches no instrument."""
+        if not isinstance(samples, list) or not 1 <= len(samples) <= 96:
+            raise InputError("samples must be a list of 1 to 96 items")
+        if isinstance(replicates, bool) or not isinstance(replicates, int) or not 1 <= replicates <= 96:
+            raise InputError(f"replicates must be an integer 1-96, got {replicates!r}")
+        sample_ul, wr_ul = _num("sample_ul", sample_ul), _num("wr_ul", wr_ul)
+        incubate_c = _num("incubate_c", incubate_c)
+        if isinstance(wavelength_nm, bool) or not isinstance(wavelength_nm, int):
+            raise InputError(f"wavelength_nm must be an integer, got {wavelength_nm!r}")
+        if standard_levels is not None:
+            if not isinstance(standard_levels, list) or len(standard_levels) > 32:
+                raise InputError("standard_levels must be a list of at most 32 numbers")
+            standard_levels = [_num("standard level", x) for x in standard_levels]
+        n_levels = len(standard_levels) if standard_levels is not None else 8
+        if (len(samples) + n_levels) * replicates > 900:
+            raise InputError("plan would need more than 900 wells; split it into several plates")
         clean = [{"id": str(s.get("id", "")), "buffer": str(s.get("buffer", "PBS"))} for s in samples]
         plan = build_bca_plan(clean, replicates, standard_levels, None, include_blank, sample_ul, wr_ul,
                               incubate_c, wavelength_nm)

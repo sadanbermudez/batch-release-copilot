@@ -89,7 +89,6 @@ def test_resume_without_real_approval_cannot_run(svc, bench):
 
 
 def test_out_of_range_sample_is_flagged(bench, tmp_path):
-    from brc_lab.service import LabService
     bench.handler_sim.sources["S01"]["protein_ug_ml"] = 5000.0       # above the 2000 ug/mL top standard
     svc = make_service(bench, tmp_path)
     out = run(svc, ScriptedLLM(happy_script(3)), human=lambda rid: svc.human.decide(rid, "qa.jsmith", True))

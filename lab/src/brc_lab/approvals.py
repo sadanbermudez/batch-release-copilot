@@ -69,7 +69,7 @@ def generate_keypair(private_path: Path, public_path: Path) -> None:
                                                           serialization.PublicFormat.SubjectPublicKeyInfo))
 
 
-def make_dev_zone(base: Path, approvers: list[dict]) -> tuple["ApproverConfig", Path]:
+def make_dev_zone(base: Path, approvers: list[dict]) -> tuple[ApproverConfig, Path]:
     """Dev/test/eval helper: key in base/vault, public key + allow-list in base/trust."""
     base = Path(base)
     key, pub, lst = base / "vault" / "approver.key", base / "trust" / "approver.pub", base / "trust" / "approvers.json"
