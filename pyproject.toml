@@ -66,3 +66,9 @@ skip_covered = false
 testpaths = ["tests"]
 addopts = "-m \"not evalgate\""
 markers = ["data: needs the raw shootout file (scripts/get_data.sh)", "evalgate: deterministic eval gate, calls live endpoints (run with -m evalgate)"]
+
+[tool.bandit]
+exclude_dirs = ["tests", "generated"]
+# B311: seeded simulators and corpus generators, not security randomness.
+# B608: SQL identifiers come from trusted config and every value is a bound parameter (reviewed; see tests/test_guardrails.py).
+skips = ["B311", "B608"]

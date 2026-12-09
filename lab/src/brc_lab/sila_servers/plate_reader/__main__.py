@@ -14,7 +14,7 @@ from .server import Server
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_IP = "0.0.0.0" if running_in_docker() else "127.0.0.1"  # noqa: S104, possible bind to all interfaces
+_DEFAULT_IP = "0.0.0.0" if running_in_docker() else "127.0.0.1"  # noqa: S104  # nosec B104 - only inside a container; host default is loopback
 
 
 def main(

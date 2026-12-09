@@ -35,14 +35,24 @@ def kmer_counts(seqs: list[str], k: int = 2) -> np.ndarray:
     return x
 
 
+# Hub revisions the reported numbers were produced with (supply-chain pin; bump deliberately).
+ESM_REVISIONS = {
+    "facebook/esm2_t12_35M_UR50D": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+    "facebook/esm2_t30_150M_UR50D": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+}
+
+
 def esm_embed(seqs: list[str], model_name: str = "facebook/esm2_t12_35M_UR50D",
               batch_size: int = 8, max_len: int = 512) -> np.ndarray:
     """Mean-pooled last-layer embeddings (special tokens and padding excluded)."""
     import torch
     from transformers import AutoModel, AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModel.from_pretrained(model_name).eval()
+    if model_name not in ESM_REVISIONS:
+        raise ValueError(f"no pinned revision for {model_name}; add it to ESM_REVISIONS")
+    rev = ESM_REVISIONS[model_name]
+    tok = AutoTokenizer.from_pretrained(model_name, revision=rev)
+    model = AutoModel.from_pretrained(model_name, revision=rev).eval()
     out = []
     order = np.argsort([len(s) for s in seqs])
     with torch.no_grad():
