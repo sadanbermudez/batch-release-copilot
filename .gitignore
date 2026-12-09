@@ -8,3 +8,6 @@ __pycache__/
 .venv/
 mlruns/
 .databricks/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
