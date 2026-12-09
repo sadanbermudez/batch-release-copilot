@@ -17,16 +17,44 @@ variables:
   catalog:
     default: workspace
   schema:
-    default: brc
+    description: UC schema the jobs read and write; dev and prod are separate schemas
+    default: brc_dev
+  wheel:
+    description: brc package wheel in the shared raw volume (built from this commit)
+    default: /Volumes/workspace/brc/raw/brc-0.3.0-py3-none-any.whl
   experiment_path:
     default: /Users/${workspace.current_user.userName}/b1-tablet-soft-sensor
+  agent_experiment:
+    default: /Users/${workspace.current_user.userName}/b2-deviation-agent
+  agent_llm:
+    default: databricks-qwen3-next-80b-a3b-instruct
+  injection_classifier:
+    default: databricks-meta-llama-3-3-70b-instruct
+  warehouse_id:
+    description: SQL warehouse used by the agent tools
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
+# Release path (docs/eval-methodology.md, "Release path"):
+#   dev:  development mode, schema workspace.brc_dev, jobs prefixed with the user name, schedules paused.
+#   prod: production mode, schema workspace.brc. Registration jobs set alias `challenger` only;
+#         scripts/promote.py moves challenger -> champion if the eval gate passes and records the decision
+#         in <schema>.release_decisions (append-only). Rollback: scripts/promote.py --rollback.
 targets:
   dev:
     default: true
     mode: development
     workspace:
       profile: brc
+    variables:
+      schema: brc_dev
+  prod:
+    mode: production
+    workspace:
+      profile: brc
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    variables:
+      schema: brc
 
 resources:
   jobs:
@@ -45,7 +73,7 @@ resources:
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
     b1_train_register:
       name: b1-train-register
@@ -63,7 +91,7 @@ resources:
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
     b1_batch_score:
       name: b1-batch-score
@@ -80,7 +108,7 @@ resources:
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
     b2_build_kb:
       name: b2-build-kb
@@ -93,12 +121,13 @@ resources:
               catalog: ${var.catalog}
               schema: ${var.schema}
               endpoint: brc-vs
+              corpus_root: /Volumes/workspace/brc/raw/synthetic
       environments:
         - environment_key: default
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.2.1-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
               - databricks-vectorsearch
     b2_eval:
@@ -111,14 +140,14 @@ resources:
             base_parameters:
               catalog: ${var.catalog}
               schema: ${var.schema}
-              endpoint: databricks-gpt-oss-120b
+              endpoint: ${var.agent_llm}
               limit: "0"
       environments:
         - environment_key: default
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.2.1-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
               - openai
     b2_register:
@@ -131,14 +160,17 @@ resources:
             base_parameters:
               catalog: ${var.catalog}
               schema: ${var.schema}
-              endpoint: databricks-qwen3-next-80b-a3b-instruct
-              alias: champion
+              endpoint: ${var.agent_llm}
+              alias: challenger
+              experiment: ${var.agent_experiment}
+              warehouse_id: ${var.warehouse_id}
+              injection_classifier: ${var.injection_classifier}
       environments:
         - environment_key: default
           spec:
             environment_version: "3"
             dependencies:
-              - /Volumes/workspace/brc/raw/brc-0.2.1-py3-none-any.whl
+              - ${var.wheel}
               - mlflow==3.18.1
               - openai
               - httpx

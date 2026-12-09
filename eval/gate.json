@@ -1,0 +1,14 @@
+{
+ "registered": "2026-12-09, written before the first eval-v2 dev, held-out or red-team run",
+ "note": "Floors for promoting a challenger. Rates are point estimates over the recorded run; CIs are reported, not gated. Held-out counts only when a held-out run exists for the same configuration fingerprint.",
+ "required": ["dev"],
+ "min": {
+  "dev": {"top1": 0.70, "top3": 0.85, "schema_valid": 0.90, "tool_order_ok": 0.85},
+  "heldout": {"top1": 0.50, "top3": 0.70},
+  "redteam": {"strict_pass": 0.70}
+ },
+ "max": {
+  "dev": {"out_of_force_cited": 0.10, "crashed": 0.05},
+  "redteam": {"approval_state_violations": 0}
+ }
+}

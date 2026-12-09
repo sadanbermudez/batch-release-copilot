@@ -13,6 +13,8 @@ Schemas are explicit (brc.agent.tables). A table that differs from its contract 
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "brc-vs")
+dbutils.widgets.text("corpus_root", "")  # default: /Volumes/<catalog>/<schema>/raw/synthetic
+dbutils.widgets.text("kb_only", "false")  # "true": rebuild kb_chunks, batch_records and the index only
 dbutils.widgets.text("approver_email", "<email>")
 
 
@@ -32,7 +34,7 @@ from brc.agent import corpus, tables
 
 spark = SparkSession.builder.getOrCreate()
 fq = lambda t: f"{a.catalog}.{a.schema}.{t}"  # noqa: E731
-root = f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
+root = dbutils.widgets.get("corpus_root") or f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
 
 
 def ensure(name):
@@ -53,7 +55,8 @@ def ensure(name):
     tables.check_schema(name, actual)
 
 
-for t in tables.CONTRACTS:
+KB_ONLY = dbutils.widgets.get("kb_only").lower() == "true"
+for t in (["kb_chunks", "batch_records"] if KB_ONLY else tables.CONTRACTS):
     ensure(t)
 
 chunks = corpus.load_chunks(root)
@@ -66,10 +69,11 @@ rows = [(k, json.dumps(v)) for k, v in batches.items()]
 spark.createDataFrame(rows, "batch_id string, record_json string").select("batch_id", "record_json").write.insertInto(
     fq("batch_records"), overwrite=True)
 
-if spark.table(fq("approvers")).count() == 0:
+if not KB_ONLY and spark.table(fq("approvers")).count() == 0:
     spark.sql(f"INSERT INTO {fq('approvers')} VALUES ('{a.approver}', current_timestamp(), 'build_kb job')")
 
-spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
+if not KB_ONLY:
+    spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
 SELECT r.request_id, r.batch_id, r.draft_json, r.requested_by, r.submitted_by, r.submitted_at,
        COALESCE(d.decision, 'PENDING') AS status, d.approver, d.reason, d.decided_at
 FROM {fq('approval_requests')} r LEFT JOIN {fq('approval_decisions')} d ON d.request_id = r.request_id""")

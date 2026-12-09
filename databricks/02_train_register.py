@@ -1,7 +1,7 @@
 # Databricks notebook source
 """Train the instrument-1 PLS model, log to the workspace MLflow experiment, register in UC.
 
-Registers <catalog>.<schema>.tablet_assay_pls and sets alias `champion`.
+Registers <catalog>.<schema>.tablet_assay_pls and sets alias `challenger` (scripts/promote.py promotes it).
 The drift monitor (T2/Q limits) is stored as a JSON artifact on the run and in the UC volume.
 """
 
@@ -70,7 +70,7 @@ with mlflow.start_run(run_name="pls-assay") as run:
 
 client = MlflowClient()
 version = info.registered_model_version
-client.set_registered_model_alias(name, "champion", version)
+client.set_registered_model_alias(name, "challenger", version)
 print(json.dumps({"model": name, "version": version, "run_id": run.info.run_id,
                   "test_1": r.metrics["test_1"], "test_2_raw": r.metrics["test_2_raw"],
                   "test_2_pds": r.metrics["test_2_pds"]}, indent=2))
