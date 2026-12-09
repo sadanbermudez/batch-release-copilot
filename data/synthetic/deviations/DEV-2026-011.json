@@ -1,0 +1,23 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-011",
+ "batch_id": "B26-0111",
+ "opened": "2026-03-17",
+ "closed": "2026-03-28",
+ "classification": "major",
+ "description": "NIR soft sensor showed a falling assay trend on Line 1 (93.7% LC mean) and the QC result did not confirm it.",
+ "investigation": "The probe window was last cleaned 6 batches ago against a limit of 5 (SOP-NIR-003 v2, 6.2). Window inspection at start: not recorded. Soft sensor spectra of the batch carry Q flags. HPLC and process data are normal, so the product is in specification and the NIR reading is the artefact.",
+ "root_cause_category": "equipment_fouling_or_wear",
+ "root_cause_summary": "The probe window was last cleaned 6 batches ago against a limit of 5 (SOP-NIR-003 v2, 6.2).",
+ "impact": "Batch assessed by QA; released after assessment.",
+ "capa": [
+  "Clean the probe window at the set interval and record batches since cleaning.",
+  "Add a window check to the compression start checklist."
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-NIR-003",
+   "version": "v2"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-025",
+ "batch_id": "B26-0125",
+ "opened": "2026-06-15",
+ "closed": "2026-06-26",
+ "classification": "major",
+ "description": "NIR assay on Line 1 read 104.6% LC on the first batches after the spectrometer replacement; HPLC was 99.9%.",
+ "investigation": "The spectrometer was replaced under CC-26-36 on 2026-06-10. Calibration transfer was not done. The soft sensor drift monitor flags the new instrument's spectra (instrument 2 pattern in the B1 monitor). HPLC is in specification, so the shift is an instrument effect.",
+ "root_cause_category": "instrument_calibration_or_replacement",
+ "root_cause_summary": "The spectrometer was replaced under CC-26-36 on 2026-06-10.",
+ "impact": "Batch assessed by QA; released after assessment.",
+ "capa": [
+  "Run calibration transfer (PDS) for the new spectrometer before use for decisions.",
+  "Add a transfer step to the replacement change control."
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-CAL-008",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-CHG-015",
+   "version": "v1"
+  }
+ ]
+}

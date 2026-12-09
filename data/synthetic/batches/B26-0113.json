@@ -1,0 +1,113 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "batch_id": "B26-0113",
+ "product": "Veltrin 200 mg immediate-release tablets",
+ "site": "Site A",
+ "line": 1,
+ "manufacture_date": "2026-03-30",
+ "equipment": {
+  "granulator": "GR-01",
+  "dryer": "FB-01",
+  "blender": "BL-01",
+  "press": "PR-01",
+  "nir_instrument": "NIR-SP-01",
+  "nir_mode": "in-line, press feed frame"
+ },
+ "materials": [
+  {
+   "name": "API (veltrinide)",
+   "lot": "API-2368",
+   "supplier": "Corvane Fine Chemicals",
+   "first_batch_with_lot": true,
+   "coa": {
+    "d90_um": 67,
+    "d90_limit_um": 70
+   }
+  },
+  {
+   "name": "Microcrystalline cellulose",
+   "lot": "MCC-5171",
+   "supplier": "Brightfield Cellulose",
+   "first_batch_with_lot": false,
+   "coa": {
+    "moisture_pct": 4.4,
+    "moisture_limit_pct": 5.0,
+    "d50_um": 106.0
+   }
+  },
+  {
+   "name": "Binder (HPC)",
+   "lot": "HPC-954",
+   "supplier": "Aldermere Excipients",
+   "first_batch_with_lot": false,
+   "coa": {}
+  }
+ ],
+ "process": {
+  "dryer_inlet_c": {
+   "setpoint": 60,
+   "actual_mean": 60.8,
+   "alarms_ack": 0
+  },
+  "drying_end_point": "outlet air 42 C reached",
+  "granule_lod_pct": 1.47,
+  "granule_hold_hours": 1.5,
+  "blend": {
+   "time_min": 15,
+   "speed_rpm": 12,
+   "timer_second_person_check": true,
+   "uniformity_rsd_pct": 6.2,
+   "sampling_positions_used": 10
+  },
+  "compression": {
+   "punch_set_id": "PS-14",
+   "punch_set_tablets_total": 323162,
+   "weight_rsd_pct": 0.8,
+   "hardness_kp_mean": 8.8
+  }
+ },
+ "environment": {
+  "granulation_room_rh_max_pct": 40,
+  "granulation_room_rh_minutes_over_limit": 0,
+  "temp_c_max": 21.1
+ },
+ "in_process_controls": {
+  "nir_assay_pct_lc_mean": 100.4,
+  "nir_assay_trend": "flat",
+  "nir_probe": {
+   "window_cleaned_date": "2026-03-29",
+   "batches_since_window_cleaning": 0,
+   "window_inspection_at_start": "clean"
+  },
+  "soft_sensor_tablet_ids": [
+   "test_111",
+   "test_240",
+   "test_020",
+   "test_206",
+   "test_014"
+  ],
+  "hplc_assay_pct_lc": 99.9,
+  "content_uniformity_av": 16.7,
+  "qc_sampling": {
+   "first_result_pct_lc": null,
+   "retest_pct_lc": null,
+   "sample_position": "start, middle, end"
+  },
+  "enhanced_ipc_done": false
+ },
+ "operators": {
+  "granulation": "OP-011",
+  "blending": "OP-014",
+  "compression": "OP-028",
+  "nir": "OP-029"
+ },
+ "operator_training_current_version": true,
+ "signatures": {
+  "second_person_verified_critical_entries": true,
+  "missing_signatures": []
+ },
+ "change_control": [],
+ "release_status": "released",
+ "remarks": "No remarks.",
+ "open_deviation": "DEV-2026-013"
+}

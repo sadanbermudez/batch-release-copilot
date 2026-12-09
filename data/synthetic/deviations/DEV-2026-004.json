@@ -1,0 +1,23 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-004",
+ "batch_id": "B26-0104",
+ "opened": "2026-01-31",
+ "closed": "2026-02-08",
+ "classification": "major",
+ "description": "Stratified tablet samples failed content uniformity (AV 17.7) on Line 2.",
+ "investigation": "The batch was the first with API lot API-2342. CoA d90 67 um is within 10% of the 70 um limit and was not flagged (SOP-MAT-009 v2, 6.2). Blend time and speed were as required.",
+ "root_cause_category": "raw_material_variability",
+ "root_cause_summary": "The batch was the first with API lot API-2342.",
+ "impact": "Batch assessed by QA; released after assessment.",
+ "capa": [
+  "Flag API lots with d90 near the limit.",
+  "Add a pre-blend PSD check for new API lots."
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-MAT-009",
+   "version": "v2"
+  }
+ ]
+}

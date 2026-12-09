@@ -1,0 +1,23 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-024",
+ "batch_id": "B26-0124",
+ "opened": "2026-06-08",
+ "closed": "2026-06-14",
+ "classification": "minor",
+ "description": "Batch record for Line 2 incomplete: second-person signatures missing (API weight, punch set id, dryer inlet set point). All test results are in specification.",
+ "investigation": "Second-person verification is missing for API weight, punch set id, dryer inlet set point (SOP-DOC-011 v3, 4.2). No result is out of specification and no product impact is expected.",
+ "root_cause_category": "documentation_error",
+ "root_cause_summary": "Second-person verification is missing for API weight, punch set id, dryer inlet set point (SOP-DOC-011 v3, 4.2).",
+ "impact": "No impact on released product.",
+ "capa": [
+  "Remind staff of second-person verification.",
+  "QA to add a signature check at end of shift."
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DOC-011",
+   "version": "v3"
+  }
+ ]
+}

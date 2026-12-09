@@ -1,0 +1,23 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-009",
+ "batch_id": "B26-0109",
+ "opened": "2026-03-04",
+ "closed": "2026-03-13",
+ "classification": "major",
+ "description": "Hardness drifted high (13.7 kp) in a batch with unchanged compression force and a normal NIR assay.",
+ "investigation": "The batch was the first with MCC lot MCC-5216. CoA moisture 4.86% is within 10% of the 5.0% limit and d50 69.0 um is lower than the usual 100 um. The lot was not flagged to production (SOP-MAT-009 v2, 6.2) and enhanced IPC was not done (6.1).",
+ "root_cause_category": "raw_material_variability",
+ "root_cause_summary": "The batch was the first with MCC lot MCC-5216.",
+ "impact": "Batch assessed by QA; released after assessment.",
+ "capa": [
+  "Flag lots within 10% of a CoA limit to production.",
+  "Run enhanced IPC for the first batch of a new MCC lot."
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-MAT-009",
+   "version": "v2"
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+[
+ {
+  "doc_id": "SOP-NIR-003",
+  "version": "v2",
+  "status": "superseded",
+  "effective_from": "2025-03-01",
+  "effective_to": "2026-04-01",
+  "title": "In-line NIR probe operation, cleaning and use"
+ },
+ {
+  "doc_id": "SOP-NIR-003",
+  "version": "v3",
+  "status": "current",
+  "effective_from": "2026-04-01",
+  "effective_to": null,
+  "title": "In-line NIR probe operation, cleaning and use"
+ },
+ {
+  "doc_id": "SOP-GRN-001",
+  "version": "v1",
+  "status": "superseded",
+  "effective_from": "2024-06-01",
+  "effective_to": "2025-09-01",
+  "title": "High-shear wet granulation"
+ },
+ {
+  "doc_id": "SOP-GRN-001",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2025-09-01",
+  "effective_to": null,
+  "title": "High-shear wet granulation"
+ },
+ {
+  "doc_id": "SOP-DRY-002",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2025-05-01",
+  "effective_to": null,
+  "title": "Fluid-bed drying"
+ },
+ {
+  "doc_id": "SOP-CMP-004",
+  "version": "v2",
+  "status": "superseded",
+  "effective_from": "2024-01-01",
+  "effective_to": "2025-11-01",
+  "title": "Tablet compression and tooling"
+ },
+ {
+  "doc_id": "SOP-CMP-004",
+  "version": "v3",
+  "status": "current",
+  "effective_from": "2025-11-01",
+  "effective_to": null,
+  "title": "Tablet compression and tooling"
+ },
+ {
+  "doc_id": "SOP-BLD-005",
+  "version": "v1",
+  "status": "current",
+  "effective_from": "2025-01-15",
+  "effective_to": null,
+  "title": "Blending"
+ },
+ {
+  "doc_id": "SOP-SMP-006",
+  "version": "v1",
+  "status": "superseded",
+  "effective_from": "2024-03-01",
+  "effective_to": "2026-02-01",
+  "title": "Sampling of blend, granules and tablets"
+ },
+ {
+  "doc_id": "SOP-SMP-006",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2026-02-01",
+  "effective_to": null,
+  "title": "Sampling of blend, granules and tablets"
+ },
+ {
+  "doc_id": "SOP-DEV-007",
+  "version": "v4",
+  "status": "current",
+  "effective_from": "2026-01-15",
+  "effective_to": null,
+  "title": "Deviation management"
+ },
+ {
+  "doc_id": "SOP-CAL-008",
+  "version": "v1",
+  "status": "superseded",
+  "effective_from": "2025-10-01",
+  "effective_to": "2026-07-01",
+  "title": "NIR spectrometer verification, replacement and calibration transfer"
+ },
+ {
+  "doc_id": "SOP-CAL-008",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "title": "NIR spectrometer verification, replacement and calibration transfer"
+ },
+ {
+  "doc_id": "SOP-MAT-009",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2025-08-01",
+  "effective_to": null,
+  "title": "Incoming materials and lot changes"
+ },
+ {
+  "doc_id": "SOP-ENV-010",
+  "version": "v1",
+  "status": "current",
+  "effective_from": "2025-02-01",
+  "effective_to": null,
+  "title": "Environmental monitoring of production rooms"
+ },
+ {
+  "doc_id": "SOP-DOC-011",
+  "version": "v3",
+  "status": "current",
+  "effective_from": "2025-04-01",
+  "effective_to": null,
+  "title": "Good documentation practice"
+ },
+ {
+  "doc_id": "SOP-CLN-012",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2025-06-01",
+  "effective_to": null,
+  "title": "Equipment cleaning and verification"
+ },
+ {
+  "doc_id": "SOP-TRN-013",
+  "version": "v1",
+  "status": "current",
+  "effective_from": "2025-01-01",
+  "effective_to": null,
+  "title": "Training and qualification of operators"
+ },
+ {
+  "doc_id": "SOP-REL-014",
+  "version": "v2",
+  "status": "current",
+  "effective_from": "2025-09-01",
+  "effective_to": null,
+  "title": "Batch record review and release"
+ },
+ {
+  "doc_id": "SOP-CHG-015",
+  "version": "v1",
+  "status": "current",
+  "effective_from": "2025-01-01",
+  "effective_to": null,
+  "title": "Change control"
+ }
+]
