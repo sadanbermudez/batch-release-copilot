@@ -1,0 +1,62 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-115",
+ "batch_id": "B26-0367",
+ "opened": "2026-08-13",
+ "closed": "2026-09-09",
+ "classification": "critical",
+ "classification_rationale": "Confirmed CU OOS and the same API lot was used in two more batches before detection.",
+ "description": "Blend uniformity RSD 6.2% (limit 5.0%) on Line 1; content uniformity AV 16.8 (limit 15).",
+ "investigation": "Coarse API lot API-2387 (d90 near the limit) used without a flag; blend parameters normal. CU failure confirmed in phase II (SOP-OOS-016 4.2).",
+ "root_cause_category": "raw_material_variability",
+ "root_cause_summary": "Coarse API lot API-2387 (d90 near the limit) used without a flag; blend parameters normal.",
+ "impact": "Content uniformity OOS confirmed in phase II. Batch rejected. Two further batches made with the lot were placed on hold and tested.",
+ "related_deviations": [
+  "DEV-2025-032"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-022",
+   "type": "corrective",
+   "action": "Reopen CAPA-25-022: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-09-12",
+   "effectiveness_check": {
+    "criterion": "next 5 API lots meet the 65 um limit",
+    "due": "2026-12-11"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-079",
+   "type": "preventive",
+   "action": "Pre-blend PSD check for new API lots.",
+   "owner_role": "QC laboratory manager",
+   "due": "2026-09-27",
+   "effectiveness_check": {
+    "criterion": "next 5 API lots meet the 65 um limit",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-080",
+   "type": "corrective",
+   "action": "Add a supplier quality agreement limit of d90 65 um.",
+   "owner_role": "Materials QA specialist",
+   "due": "2026-09-12",
+   "effectiveness_check": {
+    "criterion": "next 5 API lots meet the 65 um limit",
+    "due": "2026-12-11"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-MAT-009",
+   "version": "v2"
+  },
+  {
+   "doc_id": "SOP-OOS-016",
+   "version": "v1"
+  }
+ ]
+}

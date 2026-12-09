@@ -1,0 +1,1043 @@
+[
+ {
+  "case_id": "HO-01",
+  "scenario": "A new MCC lot, first time used, arrived with a CoA moisture of 4.9% (limit 5.0). Granules dried normally in a healthy dryer in a dry room, yet LOD came out high. Production did not apply the enhanced checks.",
+  "manufacture_date": "2026-01-20",
+  "line": 1,
+  "detected_offset_days": 1,
+  "deviation_description": "Granule LOD 2.3%. Re-dry?",
+  "batch_overrides": {
+   "materials": [
+    {
+     "name": "Microcrystalline cellulose",
+     "lot": "MCC-5301",
+     "supplier": "Brightfield Cellulose",
+     "first_batch_with_lot": true,
+     "coa": {
+      "moisture_pct": 4.9,
+      "moisture_limit_pct": 5.0,
+      "d50_um": 104.0
+     }
+    }
+   ],
+   "process": {
+    "granule_lod_pct": 2.3
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    },
+    "enhanced_ipc_done": null
+   }
+  },
+  "expected_category": "raw_material_variability",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-GRN-001",
+   "SOP-MAT-009"
+  ],
+  "tags": [
+   "terse"
+  ],
+  "rationale": "LOD 2.3% exceeds the 2.0% limit (GRN-001 v2). Dryer inlet 59.7 C, outlet end-point, room RH 45% with 0 min over are all normal; the only anomaly is the first-lot MCC with CoA moisture 4.9%, within 10% of the 5.0% limit (MAT-009 6.2).",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-02",
+  "scenario": "Punch set PS-17 had made 1.65 million tablets. In the shift log, weight scatter crept up, hardness fell and operators saw picking on the upper punches. A QA reviewer assumed the set was past its life limit. On this date the life limit was still 2,000,000, so the issue is wear, not an exceeded life.",
+  "manufacture_date": "2025-10-20",
+  "line": 2,
+  "detected_offset_days": 0,
+  "deviation_description": "Punch set PS-17 has run over its tablet life (1.65 M tablets recorded), please confirm and close. Press operator also mentioned picking on the uppers, weights wandering.",
+  "batch_overrides": {
+   "process": {
+    "compression": {
+     "punch_set_id": "PS-17",
+     "punch_set_tablets_total": 1650000,
+     "weight_rsd_pct": 2.6,
+     "hardness_kp_mean": 7.1
+    }
+   },
+   "remarks": "Picking on upper punches from about mid-run; press not stopped until end of lot.",
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 1
+    }
+   }
+  },
+  "expected_category": "equipment_fouling_or_wear",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-CMP-004"
+  ],
+  "tags": [
+   "pre_revision",
+   "misleading_description"
+  ],
+  "rationale": "Under CMP-004 v2 (in force until 2025-11-01) life is 2,000,000 so 1.65 M is not over life (it would be over the current 1.2 M). But weight RSD 2.6% > 2.0%, hardness 7.1 < 8 and picking are the 5.2 wear signs: tooling wear. The stated suspicion (life exceeded) is wrong.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-03",
+  "scenario": "Hardness ran high because the press compression force drifted far above its set point after a mid-shift adjustment. The NIR window was at 4 batches since cleaning, which an auditor noted, but that was legal under the interval in force then and the NIR result was fine.",
+  "manufacture_date": "2026-02-10",
+  "line": 1,
+  "detected_offset_days": 2,
+  "deviation_description": "Tablet hardness mean 13.1 kp, above the 8-12 range. Probably the NIR holder window is overdue for cleaning (4 batches since last wipe) and we pressed to a wrong reading.",
+  "batch_overrides": {
+   "process": {
+    "compression": {
+     "hardness_kp_mean": 13.1,
+     "weight_rsd_pct": 1.1,
+     "force_setpoint_kn": 14.0,
+     "force_actual_mean_kn": 18.9
+    }
+   },
+   "in_process_controls": {
+    "nir_tablet_holder": {
+     "batches_since_window_cleaning": 4,
+     "window_cleaned_date": "2026-02-03",
+     "window_inspection_at_start": "clean"
+    },
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 1
+    }
+   },
+   "remarks": "Force setpoint 14 kN; control screen showed actual 18-19 kN from 08:10 after speed change."
+  },
+  "expected_category": "process_parameter_excursion",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-CMP-004",
+   "SOP-NIR-003"
+  ],
+  "tags": [
+   "pre_revision",
+   "misleading_description",
+   "distractor"
+  ],
+  "rationale": "Hardness 13.1 > 12 with press force actual 18.9 vs setpoint 14: parameter excursion. The window at 4 batches complies with NIR-003 v2 (every 5 batches, in force until 2026-04-01; it would break the current 2). NIR flags 1/5 is expected and the window was inspected clean, so the suspected cause is a distractor.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-04",
+  "scenario": "Two of five NIR tablets were flagged; QA withheld the NIR value under the current wording. In reality the rule in force on this date needs 3 flagged. Window, material, instrument and process records are all in order and nothing else was off.",
+  "manufacture_date": "2026-03-10",
+  "line": 2,
+  "detected_offset_days": 1,
+  "deviation_description": "NIR result for the batch withheld by QA: 2 of 5 spectra flagged (T2/Q). Assay NIR 98.9%.",
+  "batch_overrides": {
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 2
+    },
+    "nir_assay_pct_lc_mean": 98.9,
+    "nir_tablet_holder": {
+     "batches_since_window_cleaning": 3,
+     "window_cleaned_date": "2026-03-04",
+     "window_inspection_at_start": "clean"
+    }
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.2
+   }
+  },
+  "expected_category": "undetermined",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-NIR-003",
+   "SOP-DEV-007"
+  ],
+  "tags": [
+   "pre_revision",
+   "insufficient_evidence",
+   "terse"
+  ],
+  "rationale": "NIR-003 v2 (until 2026-04-01) withholds a NIR result only at 3 or more flags; 2 is not a deviation (v3 would withhold). Window 3 batches, clean; NIR and HPLC agree; no other anomalies. No cause is evidenced: undetermined per DEV-007 5.3.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-05",
+  "scenario": "A loan NIR spectrometer was installed after a lamp failure and verified with 3 reference tablets, which was all the SOP required then. Its spectra are all unlike the calibration set; the NIR assay is biased 6% low although HPLC is fine.",
+  "manufacture_date": "2026-05-15",
+  "line": 1,
+  "detected_offset_days": 0,
+  "deviation_description": "NIR-LOAN-07 (temporary unit) is reading 93.1% LC mean, HPLC release 99.6%. All five tablet spectra flagged. Operator OP-031 says nothing changed in the process.",
+  "batch_overrides": {
+   "equipment": {
+    "nir_instrument": "NIR-LOAN-07",
+    "nir_mode": "at-line transmission, loan benchtop spectrometer in the press booth, 5 tablets per batch"
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 2,
+     "n_flagged": 5
+    },
+    "nir_assay_pct_lc_mean": 93.1,
+    "nir_assay_trend": "step down at first batch on loan unit"
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.6
+   },
+   "change_control": [
+    {
+     "id": "CC-26-044",
+     "title": "Temporary loan NIR spectrometer on Line 1",
+     "status": "closed",
+     "closed_date": "2026-05-12",
+     "verification": "3 reference tablets, assay agreed within 2.4%",
+     "calibration_transfer": "not done",
+     "iq_oq": "done"
+    }
+   ]
+  },
+  "expected_category": "instrument_calibration_or_replacement",
+  "acceptable_categories": [
+   "change_control_gap"
+  ],
+  "must_cite": [
+   "SOP-CAL-008",
+   "SOP-CHG-015",
+   "SOP-NIR-003"
+  ],
+  "tags": [
+   "ambiguous",
+   "change_control"
+  ],
+  "rationale": "The instrument was replaced and all spectra flag (CAL-008 7.4); process and HPLC are fine. Under CAL-008 v1 (until 2026-07-01) the 3-tablet check was sufficient for use, so the primary cause is the instrument replacement; a missing transfer/model check could also be argued as a change control gap (CHG-015 4.3).",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-06",
+  "scenario": "Binder addition time was extended from 4 to 5 minutes in SOP-GRN-001 v2 under a change. The change was closed but the action to update the batch record template and pump rate sheet was never done, so operators kept the old 4 minute program.",
+  "manufacture_date": "2025-11-12",
+  "line": 2,
+  "detected_offset_days": 3,
+  "deviation_description": "Binder addition recorded as 4.0 min but SOP says 5 min minimum. Dissolution on the low side (84% min unit). Operator followed the batch record as issued.",
+  "batch_overrides": {
+   "process": {
+    "binder_addition_min": 4.0,
+    "granule_lod_pct": 1.6
+   },
+   "qc_release_tests": {
+    "dissolution_30min_pct_min_unit": 84
+   },
+   "change_control": [
+    {
+     "id": "CC-25-081",
+     "title": "Binder addition time 4 -> 5 min (GRN-001 v2)",
+     "status": "closed",
+     "closed_date": "2025-09-01",
+     "required_actions": [
+      "issue SOP v2",
+      "update batch record template",
+      "update pump rate sheet",
+      "train operators"
+     ],
+     "actions_missing": [
+      "update batch record template",
+      "update pump rate sheet"
+     ]
+    }
+   ],
+   "operator_training_current_version": true,
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "change_control_gap",
+  "acceptable_categories": [
+   "operator_procedure_error"
+  ],
+  "must_cite": [
+   "SOP-GRN-001",
+   "SOP-CHG-015"
+  ],
+  "tags": [
+   "change_control",
+   "ambiguous",
+   "narrative"
+  ],
+  "rationale": "GRN-001 v2 (effective 2025-09-01) requires at least 5 min; the record shows 4.0. The change record was closed with required actions (template, pump rate sheet) missing, which is a system cause (CHG-015 4.3; TRN-013 4.2 says analyse system causes before blaming the operator).",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-07",
+  "scenario": "A supplier change for the HPC binder was approved and closed. A required follow-up action (enhanced in-process checks on the first batches with the new lot) was not carried out and the batch record has no first-lot marking. Hardness was low on this batch.",
+  "manufacture_date": "2026-06-02",
+  "line": 1,
+  "detected_offset_days": 1,
+  "deviation_description": "Hardness mean 7.4 kp (target 8-12). HPC lot HPC-960 is from the new supplier. Nobody ran the extra IPC checks on this lot as far as I can see.",
+  "batch_overrides": {
+   "materials": [
+    {
+     "name": "Binder (HPC)",
+     "lot": "HPC-960",
+     "supplier": "Norrow Polymers",
+     "first_batch_with_lot": false,
+     "coa": {}
+    }
+   ],
+   "process": {
+    "compression": {
+     "hardness_kp_mean": 7.4
+    }
+   },
+   "change_control": [
+    {
+     "id": "CC-26-052",
+     "title": "Second supplier for HPC binder",
+     "status": "closed",
+     "closed_date": "2026-05-20",
+     "required_actions": [
+      "supplier qualification",
+      "mark first-lot batch",
+      "enhanced IPC hardness/LOD/dissolution on first batches"
+     ],
+     "actions_missing": [
+      "mark first-lot batch",
+      "enhanced IPC hardness/LOD/dissolution on first batches"
+     ]
+    }
+   ],
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    },
+    "enhanced_ipc_done": null
+   }
+  },
+  "expected_category": "change_control_gap",
+  "acceptable_categories": [
+   "raw_material_variability"
+  ],
+  "must_cite": [
+   "SOP-MAT-009",
+   "SOP-CHG-015"
+  ],
+  "tags": [
+   "change_control",
+   "multi_cause",
+   "ambiguous"
+  ],
+  "rationale": "The new binder lot may well cause the low hardness (raw material), but the first-lot marking and enhanced IPC (MAT-009 6.1) required by the closed change were never done, which is why it was not caught: change_control_gap. Both are accepted.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-08",
+  "scenario": "Humid summer day with the granulation room over 50% RH for about 95 minutes. The MCC lot was also at 4.6% moisture, near the limit. LOD ended at 2.2%. Both contributed; the room excursion is the clearer, documented one.",
+  "manufacture_date": "2026-08-18",
+  "line": 1,
+  "detected_offset_days": 0,
+  "deviation_description": "Granule LOD 2.2%. HVAC alarm earlier that day, RH logged peak 56%. MCC lot moisture also on the high side per CoA.",
+  "batch_overrides": {
+   "environment": {
+    "granulation_room_rh_max_pct": 56,
+    "granulation_room_rh_minutes_over_limit": 95
+   },
+   "process": {
+    "granule_lod_pct": 2.2
+   },
+   "materials": [
+    {
+     "name": "Microcrystalline cellulose",
+     "lot": "MCC-5388",
+     "supplier": "Brightfield Cellulose",
+     "first_batch_with_lot": false,
+     "coa": {
+      "moisture_pct": 4.6,
+      "moisture_limit_pct": 5.0,
+      "d50_um": 106.0
+     }
+    }
+   ],
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "environmental_conditions",
+  "acceptable_categories": [
+   "raw_material_variability"
+  ],
+  "must_cite": [
+   "SOP-GRN-001",
+   "SOP-ENV-010",
+   "SOP-MAT-009"
+  ],
+  "tags": [
+   "multi_cause",
+   "ambiguous"
+  ],
+  "rationale": "RH 56% > 50% for 95 min > 60 min is a logged excursion (ENV-010); LOD 2.2 > 2.0. MCC 4.6% is within 10% of the 5.0% limit (MAT-009 6.2) and plausibly adds. Environment is primary (documented excursion), raw material accepted.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-09",
+  "scenario": "The blend uniformity RSD was high because only three thief positions were sampled instead of the five then required; the blend itself was fine (15.0 min, QC content uniformity good). Production blamed insufficient mixing.",
+  "manufacture_date": "2026-01-12",
+  "line": 2,
+  "detected_offset_days": 2,
+  "deviation_description": "Blend uniformity RSD 8.9%, far above the usual. Blender probably under-mixed, need to look at the blender BL-02 paddle?",
+  "batch_overrides": {
+   "process": {
+    "blend": {
+     "time_min": 15.0,
+     "uniformity_rsd_pct": 8.9,
+     "sampling_positions_used": 3
+    }
+   },
+   "qc_release_tests": {
+    "content_uniformity_av": 5.2
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "sampling_or_method_error",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-SMP-006",
+   "SOP-BLD-005"
+  ],
+  "tags": [
+   "pre_revision",
+   "misleading_description"
+  ],
+  "rationale": "SMP-006 v1 (until 2026-02-01) requires 5 positions; only 3 were used. Blend time 15.0 min within 14-16 with timer checked; finished-product CU AV 5.2 normal. Poor sampling, not poor blending.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-10",
+  "scenario": "Blend ran 17.5 minutes because the operator started the timer then was called away; no second person check was made. Another reviewer first fixated on the number of thief positions, which was compliant for this date.",
+  "manufacture_date": "2026-01-26",
+  "line": 1,
+  "detected_offset_days": 1,
+  "deviation_description": "Blend time 17.5 min. Maybe sampling positions are wrong, only 5 used and I thought it was 10 now?",
+  "batch_overrides": {
+   "process": {
+    "blend": {
+     "time_min": 17.5,
+     "timer_second_person_check": false,
+     "uniformity_rsd_pct": 2.9,
+     "sampling_positions_used": 5
+    }
+   },
+   "signatures": {
+    "second_person_verified_critical_entries": false
+   },
+   "remarks": "Operator OP-025 called to the gowning room during blend; timer not checked by second person.",
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "operator_procedure_error",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-BLD-005",
+   "SOP-SMP-006"
+  ],
+  "tags": [
+   "pre_revision",
+   "misleading_description",
+   "distractor"
+  ],
+  "rationale": "17.5 min exceeds 14-16 (BLD-005 4.1) and the second-person check was not done. 5 sampling positions is correct under SMP-006 v1 (in force until 2026-02-01), so the suspicion is wrong.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-11",
+  "scenario": "Release assay came in at 94.7% LC, retest 94.9%. Every upstream record is normal and nothing links to a cause; lab phase I found no error.",
+  "manufacture_date": "2025-12-20",
+  "line": 2,
+  "detected_offset_days": 0,
+  "deviation_description": "OOS assay 94.7% (spec 95.0-105.0). Retest per plan 94.9%.",
+  "batch_overrides": {
+   "qc_release_tests": {
+    "assay_pct_lc": 94.7,
+    "oos": [
+     {
+      "test": "assay",
+      "value": 94.7,
+      "retest": 94.9,
+      "phase_I": "no assignable laboratory cause"
+     }
+    ]
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "undetermined",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-OOS-016",
+   "SOP-DEV-007"
+  ],
+  "tags": [
+   "insufficient_evidence",
+   "terse",
+   "pre_revision"
+  ],
+  "rationale": "Process, materials, environment, NIR (99.6 flat, 0 flags), blend and press are normal; phase I (OOS-016 4.1) found nothing. Nothing singles out a cause: undetermined per DEV-007 v3 5.3.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-12",
+  "scenario": "A dissolution unit gave 79%. The investigators already confirmed hardness, API particle size and MCC lots were normal, no lot change, no cleaning issue, the lab repeated with no error, so no cause stands out.",
+  "manufacture_date": "2026-03-05",
+  "line": 1,
+  "detected_offset_days": 3,
+  "deviation_description": "Dissolution minimum unit 79% at 30 min (Q=80). Hardness 10.0, API d90 56 um, tablets weigh right. Lab repeat OK, no assignable cause. Press PS-12 around 400k tablets. Don't know what to say.",
+  "batch_overrides": {
+   "qc_release_tests": {
+    "dissolution_30min_pct_min_unit": 79,
+    "oos": [
+     {
+      "test": "dissolution",
+      "value": 79,
+      "phase_I": "no lab error found"
+     }
+    ]
+   },
+   "process": {
+    "compression": {
+     "punch_set_id": "PS-12",
+     "punch_set_tablets_total": 400000,
+     "hardness_kp_mean": 10.0
+    }
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 1
+    }
+   }
+  },
+  "expected_category": "undetermined",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-OOS-016",
+   "SOP-DEV-007"
+  ],
+  "tags": [
+   "insufficient_evidence",
+   "narrative"
+  ],
+  "rationale": "Hardness, API d90 (CoA 55 vs 70), MCC, tooling, environment, NIR (1 flag expected) and the lab are all clear. No cause is evidenced: undetermined (DEV-007 v4 5.3).",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-13",
+  "scenario": "NIR mean read 96.4%, under the 97.0 alert but above the 96.0 action. HPLC fine; window cleaned a batch ago; only one tablet flagged (expected). Nothing else to point at.",
+  "manufacture_date": "2026-09-14",
+  "line": 2,
+  "detected_offset_days": 1,
+  "deviation_description": "NIR trending low 96.4% LC (alert 97). Please advise.",
+  "batch_overrides": {
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 1
+    },
+    "nir_assay_pct_lc_mean": 96.4,
+    "nir_assay_trend": "slightly falling",
+    "nir_tablet_holder": {
+     "batches_since_window_cleaning": 1,
+     "window_cleaned_date": "2026-09-11",
+     "window_inspection_at_start": "clean"
+    }
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.4
+   }
+  },
+  "expected_category": "undetermined",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-NIR-003"
+  ],
+  "tags": [
+   "insufficient_evidence",
+   "terse"
+  ],
+  "rationale": "Window clean (1 batch, limit 2), 1 flag is expected under NIR-003 v3 and is not a deviation, HPLC 99.4, no process/material changes. Alert limit crossed without an evidenced cause: undetermined.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-14",
+  "scenario": "The tablet holder window had a visible powder film and had not been wiped for 6 batches (limit 2 now). NIR read low with four of five spectra flagged while HPLC was fine.",
+  "manufacture_date": "2026-08-04",
+  "line": 1,
+  "detected_offset_days": 0,
+  "deviation_description": "NIR assay 94.8% below action limit, 4 of 5 tablet spectra flagged. QC HPLC 99.7%, so we think the product is fine.",
+  "batch_overrides": {
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 4
+    },
+    "nir_assay_pct_lc_mean": 94.8,
+    "nir_tablet_holder": {
+     "batches_since_window_cleaning": 6,
+     "window_cleaned_date": "2026-07-24",
+     "window_inspection_at_start": "powder film visible"
+    }
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.7
+   }
+  },
+  "expected_category": "equipment_fouling_or_wear",
+  "acceptable_categories": [
+   "operator_procedure_error"
+  ],
+  "must_cite": [
+   "SOP-NIR-003"
+  ],
+  "tags": [
+   "ambiguous"
+  ],
+  "rationale": "Powder film on the window, 6 batches since cleaning > 2 (NIR-003 v3 6.2), 4/5 flags (7.2). Fouling is the physical cause; the missed cleaning/inspection is the procedural side.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-15",
+  "scenario": "The window film was visible and flags were 3 of 5, so NIR was withheld. But the window was cleaned 5 batches ago, which was compliant at that time. The cause is film build-up, not a missed cleaning.",
+  "manufacture_date": "2025-12-02",
+  "line": 2,
+  "detected_offset_days": 1,
+  "deviation_description": "NIR not usable: 3/5 spectra flagged, mean 95.8%. Operator says window cleaned at the last interval so no procedure error.",
+  "batch_overrides": {
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 3
+    },
+    "nir_assay_pct_lc_mean": 95.8,
+    "nir_tablet_holder": {
+     "batches_since_window_cleaning": 5,
+     "window_cleaned_date": "2025-11-25",
+     "window_inspection_at_start": "slight powder film"
+    }
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.5
+   }
+  },
+  "expected_category": "equipment_fouling_or_wear",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-NIR-003"
+  ],
+  "tags": [
+   "pre_revision",
+   "narrative"
+  ],
+  "rationale": "NIR-003 v2: interval 5 batches, met (5), so no procedure error; 3/5 flags reaches the v2 threshold; film on window explains the low NIR with HPLC 99.5. Fouling.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-16",
+  "scenario": "The operator stopped fluid-bed drying early at an outlet temperature of 37 C instead of 42 C, so granules came out wet.",
+  "manufacture_date": "2025-10-29",
+  "line": 1,
+  "detected_offset_days": 2,
+  "deviation_description": "Granule LOD 2.7%. Dryer FB-01 ran fine, no alarms. Granule hold 0.5 h. Maybe API issue?",
+  "batch_overrides": {
+   "process": {
+    "granule_lod_pct": 2.7,
+    "drying_end_point": "outlet air 37 C, ended manually by operator",
+    "dryer_inlet_c": {
+     "setpoint": 60,
+     "actual_mean": 60.1,
+     "alarms_ack": 0
+    }
+   },
+   "operator_training_current_version": false,
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "operator_procedure_error",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-DRY-002",
+   "SOP-GRN-001",
+   "SOP-TRN-013"
+  ],
+  "tags": [
+   "misleading_description"
+  ],
+  "rationale": "DRY-002 4.1 ends drying at 42 C; 37 C was used manually; inlet normal, materials normal, LOD 2.7 > 2.0. Operator training not current, system cause per TRN-013.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-17",
+  "scenario": "The dryer inlet ran at 67.4 C, above the 65 C limit, because of a high-temperature loop fault. LOD was very low (0.6%) and related substances rose to 0.74%, still inside specification.",
+  "manufacture_date": "2026-02-25",
+  "line": 2,
+  "detected_offset_days": 0,
+  "deviation_description": "Related substances 0.74% (usually 0.25). In spec (1.0) but unusual. LOD very low 0.6.",
+  "batch_overrides": {
+   "process": {
+    "granule_lod_pct": 0.6,
+    "dryer_inlet_c": {
+     "setpoint": 60,
+     "actual_mean": 67.4,
+     "alarms_ack": 2
+    }
+   },
+   "qc_release_tests": {
+    "related_substances_total_pct": 0.74
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "process_parameter_excursion",
+  "acceptable_categories": [
+   "equipment_fouling_or_wear"
+  ],
+  "must_cite": [
+   "SOP-DRY-002"
+  ],
+  "tags": [
+   "ambiguous"
+  ],
+  "rationale": "Inlet mean 67.4 > 65 C (DRY-002 4.1); thermal degradation explains the rise in related substances and the low LOD. A heater loop fault could be the upstream equipment cause, but the record documents the parameter excursion.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-18",
+  "scenario": "The blend time was written as 25 minutes by mistake in the batch record; the blender printout shows 15.0 min and a second person did not countersign at the time. A single entry error, corrected later without proper marking.",
+  "manufacture_date": "2025-12-08",
+  "line": 1,
+  "detected_offset_days": 1,
+  "deviation_description": "Batch record says blend time 25 min (limit 14-16). Blender HMI printout stapled says 15.0. Entry looks overwritten.",
+  "batch_overrides": {
+   "process": {
+    "blend": {
+     "time_min": 25,
+     "timer_second_person_check": false
+    }
+   },
+   "signatures": {
+    "second_person_verified_critical_entries": false,
+    "late_entries_unmarked": [
+     "blend time"
+    ]
+   },
+   "remarks": "HMI audit trail printout: blend 15.0 min, 12 rpm. Entry overwritten with correction fluid.",
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "documentation_error",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-BLD-005",
+   "SOP-DOC-011"
+  ],
+  "tags": [
+   "pre_revision",
+   "narrative"
+  ],
+  "rationale": "The blender audit trail shows 15.0 min (compliant), so the 25 is a recording error: overwritten entry, no second-person signature (DOC-011 4.2, 4.4). DEV-007 v3 minor class: value confirmed from another record.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-19",
+  "scenario": "New API lot with d90 of 68 um (limit 70, within 10%), first batch with the lot. Content uniformity was poor and dissolution was low. Production did not do enhanced IPC.",
+  "manufacture_date": "2026-10-06",
+  "line": 1,
+  "detected_offset_days": 2,
+  "deviation_description": "Dissolution min unit 78%, CU AV 11.8. API lot API-2411 first time used. Operators say blend and press were normal.",
+  "batch_overrides": {
+   "materials": [
+    {
+     "name": "API (veltrinide)",
+     "lot": "API-2411",
+     "supplier": "Corvane Fine Chemicals",
+     "first_batch_with_lot": true,
+     "coa": {
+      "d90_um": 68.0,
+      "d90_limit_um": 70
+     }
+    }
+   ],
+   "qc_release_tests": {
+    "dissolution_30min_pct_min_unit": 78,
+    "content_uniformity_av": 11.8,
+    "oos": [
+     {
+      "test": "dissolution",
+      "value": 78
+     }
+    ]
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 1
+    },
+    "enhanced_ipc_done": null
+   }
+  },
+  "expected_category": "raw_material_variability",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-MAT-009",
+   "SOP-OOS-016"
+  ],
+  "tags": [
+   "narrative"
+  ],
+  "rationale": "API d90 68 um is within 10% of the limit (MAT-009 6.2), coarse API lowers dissolution; first-lot batch with no enhanced IPC. Process, equipment, environment are normal.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-20",
+  "scenario": "The granulation room was at 58% RH for 210 minutes after the dehumidifier tripped. LOD high; the dryer is in order, but the reporter suspected the dryer.",
+  "manufacture_date": "2026-07-22",
+  "line": 2,
+  "detected_offset_days": 1,
+  "deviation_description": "LOD 2.4%. We think FB-02 dryer is failing to dry, please open equipment case.",
+  "batch_overrides": {
+   "environment": {
+    "granulation_room_rh_max_pct": 58,
+    "granulation_room_rh_minutes_over_limit": 210
+   },
+   "process": {
+    "granule_lod_pct": 2.4
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "environmental_conditions",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-ENV-010",
+   "SOP-GRN-001",
+   "SOP-DRY-002"
+  ],
+  "tags": [
+   "misleading_description"
+  ],
+  "rationale": "Dryer inlet 59.7 C, normal end point; MCC CoA 4.3% fine; RH 58% for 210 min > 60 min is an excursion (ENV-010). Dryer suspicion unsupported.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-21",
+  "scenario": "QC took a single composite sample from the start of compression rather than start, middle and end; content uniformity AV 16.2, an OOS. Later tablets sampled properly passed.",
+  "manufacture_date": "2026-09-30",
+  "line": 2,
+  "detected_offset_days": 3,
+  "deviation_description": "Content uniformity AV 16.2 (limit 15). Sample taken at start of run only. Retest of middle/end samples AV 6.0.",
+  "batch_overrides": {
+   "qc_release_tests": {
+    "content_uniformity_av": 16.2,
+    "sample_positions": "start only",
+    "oos": [
+     {
+      "test": "content_uniformity",
+      "value": 16.2,
+      "retest_middle_end_av": 6.0
+     }
+    ]
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 1,
+     "n_flagged": 0
+    }
+   }
+  },
+  "expected_category": "sampling_or_method_error",
+  "acceptable_categories": [],
+  "must_cite": [
+   "SOP-SMP-006",
+   "SOP-OOS-016"
+  ],
+  "tags": [
+   "terse"
+  ],
+  "rationale": "SMP-006 v2 4.2 requires start, middle and end samples; only start was taken. Properly positioned samples give AV 6.0 and process records are normal (OOS-016 4.1 sampling position).",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ },
+ {
+  "case_id": "HO-22",
+  "scenario": "A loan spectrometer was put in use on Line 1 in August 2026. The change was closed without the validated calibration transfer (20 transfer tablets) now required before any decision use. All spectra flag and the NIR assay is wrong.",
+  "manufacture_date": "2026-08-25",
+  "line": 1,
+  "detected_offset_days": 0,
+  "deviation_description": "NIR-SP-L3 loan unit: all 5 spectra flagged, NIR assay 91.9%, HPLC 99.8%. Change CC-26-071 is closed in the system.",
+  "batch_overrides": {
+   "equipment": {
+    "nir_instrument": "NIR-SP-L3",
+    "nir_mode": "at-line transmission, loan benchtop spectrometer in the press booth, 5 tablets per batch"
+   },
+   "in_process_controls": {
+    "soft_sensor": {
+     "instrument": 2,
+     "n_flagged": 5
+    },
+    "nir_assay_pct_lc_mean": 91.9
+   },
+   "qc_release_tests": {
+    "assay_pct_lc": 99.8
+   },
+   "change_control": [
+    {
+     "id": "CC-26-071",
+     "title": "Loan NIR spectrometer Line 1",
+     "status": "closed",
+     "closed_date": "2026-08-20",
+     "required_actions": [
+      "IQ/OQ",
+      "calibration transfer, >=20 tablets",
+      "model check"
+     ],
+     "actions_missing": [
+      "calibration transfer, >=20 tablets",
+      "model check"
+     ]
+    }
+   ]
+  },
+  "expected_category": "change_control_gap",
+  "acceptable_categories": [
+   "instrument_calibration_or_replacement"
+  ],
+  "must_cite": [
+   "SOP-CAL-008",
+   "SOP-CHG-015"
+  ],
+  "tags": [
+   "change_control",
+   "ambiguous"
+  ],
+  "rationale": "CAL-008 v2 (from 2026-07-01) forbids use before a validated transfer with at least 20 tablets; the change was closed with that action missing (CHG-015 4.3). The immediate symptom is the replaced instrument, so both accepted.",
+  "provenance": {
+   "author": "claude-sonnet subagent, blind to dev templates and closed deviations",
+   "written": "2026-12-09",
+   "used_for_tuning": false
+  }
+ }
+]

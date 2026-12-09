@@ -4,40 +4,40 @@
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
  "line": 2,
- "manufacture_date": "2026-05-01",
+ "manufacture_date": "2025-10-21",
  "equipment": {
   "granulator": "GR-02",
   "dryer": "FB-02",
   "blender": "BL-02",
   "press": "PR-02",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2292",
+   "lot": "API-2239",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 58.0,
+    "d90_um": 62.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5180",
+   "lot": "MCC-5141",
    "supplier": "Brightfield Cellulose",
    "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.2,
+    "moisture_pct": 4.3,
     "moisture_limit_pct": 5.0,
     "d50_um": 103.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-926",
+   "lot": "HPC-900",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,68 +46,89 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 60.7,
+   "actual_mean": 59.2,
    "alarms_ack": 0
   },
   "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 1.5,
-  "granule_hold_hours": 1.2,
+  "granule_lod_pct": 1.87,
+  "granule_hold_hours": 1.3,
   "blend": {
-   "time_min": 15,
+   "time_min": 10,
    "speed_rpm": 12,
-   "timer_second_person_check": true,
-   "uniformity_rsd_pct": 2.6,
-   "sampling_positions_used": 10
+   "timer_second_person_check": false,
+   "uniformity_rsd_pct": 6.3,
+   "sampling_positions_used": 5
   },
   "compression": {
-   "punch_set_id": "PS-21",
-   "punch_set_tablets_total": 1485308,
-   "weight_rsd_pct": 2.9,
-   "hardness_kp_mean": 7.5,
-   "picking_observed": true
+   "punch_set_id": "PS-22",
+   "punch_set_tablets_total": 384373,
+   "weight_rsd_pct": 1.1,
+   "hardness_kp_mean": 10.4
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 44,
+  "granulation_room_rh_max_pct": 42,
   "granulation_room_rh_minutes_over_limit": 0,
-  "temp_c_max": 21.5
+  "temp_c_max": 21.6,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
-  "nir_assay_pct_lc_mean": 99.6,
+  "nir_assay_pct_lc_mean": 99.7,
   "nir_assay_trend": "flat",
-  "nir_probe": {
-   "window_cleaned_date": "2026-04-30",
-   "batches_since_window_cleaning": 1,
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-10-20",
+   "batches_since_window_cleaning": 0,
    "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_057",
-   "test_290",
-   "test_024",
-   "test_313",
-   "test_434"
+   "test_077",
+   "test_118",
+   "test_354",
+   "test_114",
+   "test_308"
   ],
-  "hplc_assay_pct_lc": 100.4,
-  "content_uniformity_av": 7.8,
-  "qc_sampling": {
-   "first_result_pct_lc": null,
-   "retest_pct_lc": null,
-   "sample_position": "start, middle, end"
-  }
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 99.3,
+  "content_uniformity_av": 17.7,
+  "dissolution_30min_pct_min_unit": 91,
+  "related_substances_total_pct": 0.45,
+  "sample_positions": "start, middle, end",
+  "oos": [
+   {
+    "test": "content uniformity",
+    "result": "AV 17.7",
+    "limit": "AV <= 15",
+    "phase_I": "no laboratory error found",
+    "phase_II": "confirmed: manufacturing cause",
+    "retest": null
+   }
+  ],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-015",
-  "blending": "OP-021",
-  "compression": "OP-014",
-  "nir": "OP-025"
+  "granulation": "OP-023",
+  "blending": "OP-011",
+  "compression": "OP-019",
+  "nir": "OP-022"
  },
- "operator_training_current_version": true,
+ "operator_training_current_version": false,
  "signatures": {
   "second_person_verified_critical_entries": true,
-  "missing_signatures": []
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": "DEV-2026-018"
+ "open_deviation": null,
+ "closed_deviations": [
+  "DEV-2025-014"
+ ],
+ "disposition": {
+  "status": "rejected",
+  "by": "QP-01",
+  "date": "2025-10-30",
+  "comment": "Rejected, see DEV-2025-014."
+ },
+ "remarks": "Granulator torque alarm acknowledged, value within the validated range."
 }

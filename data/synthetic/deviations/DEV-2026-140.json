@@ -1,0 +1,58 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-140",
+ "batch_id": "B26-0429",
+ "opened": "2026-10-25",
+ "closed": "2026-11-03",
+ "classification": "major",
+ "classification_rationale": "In-process indicator only; release assay in specification. Recurrence of DEV-2026-137 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "At-line NIR assay on Line 1 fell below the 96.0% action limit during compression (mean 94.2% LC). The HPLC assay of the same batch was in specification.",
+ "investigation": "HPLC assay 99.7% LC is normal; the NIR mean fell over the batch. The holder window had gone 5 batches without cleaning (limit 2, SOP-NIR-003 v3 6.2) and showed a film. Measurement artefact, no product impact.",
+ "root_cause_category": "equipment_fouling_or_wear",
+ "root_cause_summary": "HPLC assay 99.7% LC is normal; the NIR mean fell over the batch.",
+ "impact": "No product impact: HPLC release assay within specification. NIR result for the batch withheld (SOP-NIR-003 7.2).",
+ "related_deviations": [
+  "DEV-2026-137"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-098",
+   "type": "corrective",
+   "action": "Reopen CAPA-26-098: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-11-24",
+   "effectiveness_check": {
+    "criterion": "no NIR window deviation in the next 30 batches",
+    "due": "2027-02-22"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-099",
+   "type": "correction",
+   "action": "Clean the holder window and re-measure retained tablets.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-12-24",
+   "effectiveness_check": {
+    "criterion": "no NIR window deviation in the next 30 batches",
+    "due": "2027-03-24"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-100",
+   "type": "preventive",
+   "action": "Show batches since cleaning on the NIR booth screen with a block at the limit.",
+   "owner_role": "PAT / NIR specialist",
+   "due": "2026-11-24",
+   "effectiveness_check": {
+    "criterion": "no NIR window deviation in the next 30 batches",
+    "due": "2027-02-22"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-NIR-003",
+   "version": "v3"
+  }
+ ]
+}

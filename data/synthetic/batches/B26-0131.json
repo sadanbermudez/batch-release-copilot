@@ -3,41 +3,41 @@
  "batch_id": "B26-0131",
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
- "line": 2,
- "manufacture_date": "2026-07-30",
+ "line": 1,
+ "manufacture_date": "2025-11-06",
  "equipment": {
-  "granulator": "GR-02",
-  "dryer": "FB-02",
-  "blender": "BL-02",
-  "press": "PR-02",
+  "granulator": "GR-01",
+  "dryer": "FB-01",
+  "blender": "BL-01",
+  "press": "PR-01",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2224",
+   "lot": "API-2245",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 49.0,
+    "d90_um": 55.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5198",
+   "lot": "MCC-5104",
    "supplier": "Brightfield Cellulose",
    "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.2,
+    "moisture_pct": 4.4,
     "moisture_limit_pct": 5.0,
-    "d50_um": 101.0
+    "d50_um": 106.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-934",
+   "lot": "HPC-973",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,67 +46,78 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 61.3,
+   "actual_mean": 59.1,
    "alarms_ack": 0
   },
   "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 1.49,
-  "granule_hold_hours": 1.2,
+  "granule_lod_pct": 1.34,
+  "granule_hold_hours": 0.9,
   "blend": {
    "time_min": 15,
    "speed_rpm": 12,
    "timer_second_person_check": true,
-   "uniformity_rsd_pct": 3.7,
+   "uniformity_rsd_pct": 3.4,
    "sampling_positions_used": 5
   },
   "compression": {
-   "punch_set_id": "PS-22",
-   "punch_set_tablets_total": 518029,
-   "weight_rsd_pct": 1.2,
-   "hardness_kp_mean": 9.8
+   "punch_set_id": "PS-12",
+   "punch_set_tablets_total": 530974,
+   "weight_rsd_pct": 1.0,
+   "hardness_kp_mean": 10.1
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 43,
+  "granulation_room_rh_max_pct": 40,
   "granulation_room_rh_minutes_over_limit": 0,
-  "temp_c_max": 21.7
+  "temp_c_max": 21.1,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
   "nir_assay_pct_lc_mean": 100.5,
   "nir_assay_trend": "flat",
-  "nir_probe": {
-   "window_cleaned_date": "2026-07-30",
-   "batches_since_window_cleaning": 0,
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-11-06",
+   "batches_since_window_cleaning": 1,
    "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_356",
-   "test_252",
-   "test_103",
-   "test_191",
-   "test_098"
+   "test_098",
+   "test_158",
+   "test_145",
+   "test_137",
+   "test_320"
   ],
-  "hplc_assay_pct_lc": 100.2,
-  "content_uniformity_av": 7.3,
-  "qc_sampling": {
-   "first_result_pct_lc": 93.9,
-   "retest_pct_lc": 99.0,
-   "sample_position": "end of compression only"
-  }
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 99.8,
+  "content_uniformity_av": 7.8,
+  "dissolution_30min_pct_min_unit": 90,
+  "related_substances_total_pct": 0.37,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-027",
-  "blending": "OP-021",
+  "granulation": "OP-020",
+  "blending": "OP-020",
   "compression": "OP-029",
-  "nir": "OP-024"
+  "nir": "OP-015"
  },
  "operator_training_current_version": true,
  "signatures": {
   "second_person_verified_critical_entries": true,
-  "missing_signatures": []
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": null
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-01",
+  "date": "2025-11-18",
+  "comment": ""
+ },
+ "remarks": "No remarks."
 }

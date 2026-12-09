@@ -4,40 +4,40 @@
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
  "line": 1,
- "manufacture_date": "2026-03-04",
+ "manufacture_date": "2025-10-10",
  "equipment": {
   "granulator": "GR-01",
   "dryer": "FB-01",
   "blender": "BL-01",
   "press": "PR-01",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2282",
+   "lot": "API-2258",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 51.0,
+    "d90_um": 59.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5216",
+   "lot": "MCC-5172",
    "supplier": "Brightfield Cellulose",
-   "first_batch_with_lot": true,
+   "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.86,
+    "moisture_pct": 4.2,
     "moisture_limit_pct": 5.0,
-    "d50_um": 69.0
+    "d50_um": 98.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-979",
+   "lot": "HPC-911",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,68 +46,78 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 61.0,
+   "actual_mean": 59.2,
    "alarms_ack": 0
   },
   "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 1.36,
-  "granule_hold_hours": 0.6,
+  "granule_lod_pct": 1.6,
+  "granule_hold_hours": 1.5,
   "blend": {
-   "time_min": 15,
+   "time_min": 14.5,
    "speed_rpm": 12,
    "timer_second_person_check": true,
-   "uniformity_rsd_pct": 2.9,
-   "sampling_positions_used": 10
+   "uniformity_rsd_pct": 2.2,
+   "sampling_positions_used": 5
   },
   "compression": {
    "punch_set_id": "PS-11",
-   "punch_set_tablets_total": 409568,
-   "weight_rsd_pct": 1.6,
-   "hardness_kp_mean": 13.7
+   "punch_set_tablets_total": 323973,
+   "weight_rsd_pct": 0.7,
+   "hardness_kp_mean": 10.2
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 42,
+  "granulation_room_rh_max_pct": 45,
   "granulation_room_rh_minutes_over_limit": 0,
-  "temp_c_max": 21.5
+  "temp_c_max": 20.5,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
-  "nir_assay_pct_lc_mean": 100.0,
+  "nir_assay_pct_lc_mean": 99.9,
   "nir_assay_trend": "flat",
-  "nir_probe": {
-   "window_cleaned_date": "2026-03-03",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-10-10",
    "batches_since_window_cleaning": 0,
    "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_348",
-   "test_433",
-   "test_375",
-   "test_394",
-   "test_432"
+   "test_270",
+   "test_318",
+   "test_149",
+   "test_050",
+   "test_179"
   ],
-  "hplc_assay_pct_lc": 100.1,
-  "content_uniformity_av": 6.1,
-  "qc_sampling": {
-   "first_result_pct_lc": null,
-   "retest_pct_lc": null,
-   "sample_position": "start, middle, end"
-  },
-  "enhanced_ipc_done": false
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 100.0,
+  "content_uniformity_av": 4.6,
+  "dissolution_30min_pct_min_unit": 88,
+  "related_substances_total_pct": 0.34,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-021",
-  "blending": "OP-011",
-  "compression": "OP-017",
-  "nir": "OP-014"
+  "granulation": "OP-028",
+  "blending": "OP-028",
+  "compression": "OP-015",
+  "nir": "OP-029"
  },
  "operator_training_current_version": true,
  "signatures": {
   "second_person_verified_critical_entries": true,
-  "missing_signatures": []
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": "DEV-2026-009"
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-02",
+  "date": "2025-10-23",
+  "comment": ""
+ },
+ "remarks": "Granulator torque alarm acknowledged, value within the validated range."
 }

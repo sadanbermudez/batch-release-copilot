@@ -7,7 +7,7 @@
 - effective_from: 2024-06-01
 - effective_to: 2025-09-01
 
-**This version is superseded. Do not use it as a current instruction.**
+**This version is superseded since 2025-09-01. It applies to work done from 2024-06-01 to 2025-09-01.**
 
 ## 1 Purpose
 
@@ -23,4 +23,4 @@ Wet granules go to fluid-bed drying (SOP-DRY-002). Dried granules are tested for
 
 ## 5.2 Moisture excursion
 
-An LOD above the limit is a deviation. Check dryer records, room humidity and the lot data of the excipients before assigning a cause.
+An LOD above the limit is a deviation. Check dryer records, room humidity and the lot data of the excipients before assigning a cause. Re-drying is a rework and is allowed once, under QA approval, within the validated drying conditions.

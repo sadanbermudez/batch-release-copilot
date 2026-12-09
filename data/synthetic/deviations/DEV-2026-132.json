@@ -1,0 +1,73 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-132",
+ "batch_id": "B26-0427",
+ "opened": "2026-10-22",
+ "closed": "2026-10-31",
+ "classification": "major",
+ "classification_rationale": "Process step outside limits and confirmed CU OOS. Recurrence of DEV-2025-014 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "Content uniformity AV 17.4 (limit 15) on Line 1; materials were the usual lots.",
+ "investigation": "Short blend (11 min) with no second-person timer check (SOP-BLD-005 v1 4.1). System causes: the check is not a hard step in the record and training on the current version was missing (SOP-TRN-013 v1 4.1).",
+ "root_cause_category": "operator_procedure_error",
+ "root_cause_summary": "Short blend (11 min) with no second-person timer check (SOP-BLD-005 v1 4.1).",
+ "impact": "Content uniformity OOS confirmed in phase II. Batch rejected.",
+ "related_deviations": [
+  "DEV-2025-014"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-009",
+   "type": "corrective",
+   "action": "Reopen CAPA-25-009: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-11-21",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2027-02-19"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-093",
+   "type": "corrective",
+   "action": "Block operators without current-version training in the scheduling system.",
+   "owner_role": "Training coordinator",
+   "due": "2027-01-20",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2027-04-20"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-094",
+   "type": "corrective",
+   "action": "Make the second-person timer check a hard step in the electronic batch record.",
+   "owner_role": "MSAT process engineer",
+   "due": "2026-12-06",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2027-03-06"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-095",
+   "type": "preventive",
+   "action": "Add a blender interlock at 14 minutes.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2027-01-20",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2027-04-20"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-BLD-005",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-TRN-013",
+   "version": "v1"
+  }
+ ]
+}

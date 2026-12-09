@@ -1,0 +1,45 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-051",
+ "batch_id": "B26-0241",
+ "opened": "2026-03-19",
+ "closed": "2026-04-01",
+ "classification": "minor",
+ "classification_rationale": "Documentation lapse; value confirmed from the audit trail.",
+ "description": "GDP finding on Line 1: entry 'granule hold start time' added later, not marked as a late entry.",
+ "investigation": "Entry made after the event without a late-entry note (SOP-DOC-011 v3 4.3); value confirmed from the electronic log.",
+ "root_cause_category": "documentation_error",
+ "root_cause_summary": "Entry made after the event without a late-entry note (SOP-DOC-011 v3 4.3); value confirmed from the electronic log..",
+ "impact": "No product impact.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-037",
+   "type": "preventive",
+   "action": "Include late-entry marking in the monthly GDP trend review.",
+   "owner_role": "QA operations lead",
+   "due": "2026-05-03",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2026-08-01"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-038",
+   "type": "correction",
+   "action": "Mark the entry as late with reason.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-05-18",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2026-08-16"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DOC-011",
+   "version": "v3"
+  }
+ ]
+}

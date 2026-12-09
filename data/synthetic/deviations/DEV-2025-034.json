@@ -1,0 +1,56 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-034",
+ "batch_id": "B26-0151",
+ "opened": "2025-12-01",
+ "closed": "2025-12-25",
+ "classification": "minor",
+ "classification_rationale": "IPC caught the drift; affected tablets segregated; batch met specifications.",
+ "description": "Operators saw picking and unstable weights on press PR-01; hardness mean 7.7 kp, below 8 kp.",
+ "investigation": "Punch set PS-14 had compressed 1,481,629 tablets against a life of 1,200,000 (SOP-CMP-004 v3, 5.1). Weight RSD and hardness moved together with picking. NIR and HPLC assay are normal.",
+ "root_cause_category": "equipment_fouling_or_wear",
+ "root_cause_summary": "Punch set PS-14 had compressed 1,481,629 tablets against a life of 1,200,000 (SOP-CMP-004 v3, 5.1).",
+ "impact": "Tablets made since the last good IPC (about 40,000) segregated and destroyed; the rest met all specifications.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-023",
+   "type": "corrective",
+   "action": "Move tooling life tracking from paper to the press HMI.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2026-03-01",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-05-30"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-024",
+   "type": "preventive",
+   "action": "Add a press counter alarm at 90% of tooling life.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-31",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-03-31"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-025",
+   "type": "correction",
+   "action": "Retire punch set and segregate affected tablets.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-01-30",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-04-30"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-CMP-004",
+   "version": "v3"
+  }
+ ]
+}

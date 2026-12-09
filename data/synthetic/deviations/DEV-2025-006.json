@@ -1,0 +1,49 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-006",
+ "batch_id": "B26-0113",
+ "opened": "2025-10-17",
+ "closed": "2025-10-31",
+ "classification": "major",
+ "classification_rationale": "OOS result, invalidated in phase I with an assignable cause.",
+ "description": "Out-of-specification HPLC assay (93.7% LC) on Line 1 with no process signal.",
+ "investigation": "Phase I (SOP-OOS-016 v1, 4.1): the first QC sample was taken at the end of compression only, against SOP-SMP-006 v1 4.2. The retest on correctly taken samples gave 99.8% LC. OOS invalidated with an assignable sampling cause.",
+ "root_cause_category": "sampling_or_method_error",
+ "root_cause_summary": "Phase I (SOP-OOS-016 v1, 4.1): the first QC sample was taken at the end of compression only, against SOP-SMP-006 v1 4.2.",
+ "impact": "OOS invalidated (assignable sampling cause); valid retest in specification; batch released.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-004",
+   "type": "preventive",
+   "action": "Add the sampling-position check to phase I checklist.",
+   "owner_role": "QC laboratory manager",
+   "due": "2025-12-01",
+   "effectiveness_check": {
+    "criterion": "no sampling-position finding in 3 months",
+    "due": "2026-03-01"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-005",
+   "type": "corrective",
+   "action": "Pre-print sampling positions on the sample labels.",
+   "owner_role": "QC laboratory manager",
+   "due": "2025-11-16",
+   "effectiveness_check": {
+    "criterion": "no sampling-position finding in 3 months",
+    "due": "2026-02-14"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-SMP-006",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-OOS-016",
+   "version": "v1"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-081",
+ "batch_id": "B26-0281",
+ "opened": "2026-05-02",
+ "closed": "2026-05-10",
+ "classification": "minor",
+ "classification_rationale": "Documentation lapse; values confirmed from another record.",
+ "description": "QA record review found 2 critical entries without second-person verification on batch B26-0281.",
+ "investigation": "GDP lapse: critical entries without the second signature (SOP-DOC-011 v3 4.2); values verified against the equipment log.",
+ "root_cause_category": "documentation_error",
+ "root_cause_summary": "GDP lapse: critical entries without the second signature (SOP-DOC-011 v3 4.2); values verified against the equipment log..",
+ "impact": "No product impact; values confirmed from equipment printouts.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-057",
+   "type": "preventive",
+   "action": "QA end-of-shift signature check on critical entries.",
+   "owner_role": "QA operations lead",
+   "due": "2026-07-31",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2026-10-29"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-058",
+   "type": "correction",
+   "action": "Complete verification against equipment printouts with a late-entry note.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-06-01",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2026-08-30"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DOC-011",
+   "version": "v3"
+  }
+ ]
+}

@@ -9,7 +9,7 @@
 
 ## 1 Purpose
 
-This SOP covers verification, replacement and calibration transfer of the NIR spectrometers.
+This SOP covers verification, replacement and calibration transfer of the at-line NIR spectrometers.
 
 ## 5.1 Routine verification
 
@@ -17,11 +17,11 @@ Each spectrometer is verified every 3 months with the reference tablet set.
 
 ## 7.1 Replacement
 
-A replacement is handled under change control (SOP-CHG-015).
+A replacement, including a temporary loan unit, is handled under change control (SOP-CHG-015).
 
 ## 7.3 Use after replacement
 
-After a replacement the spectrometer must not be used for any decision until a calibration transfer (for example piecewise direct standardisation) is done with at least {nt} transfer tablets measured on both instruments and validated.
+After a replacement the spectrometer must not be used for any decision until a calibration transfer (for example piecewise direct standardisation) is done with at least 20 transfer tablets measured on both instruments and validated.
 
 ## 7.4 Drift monitoring
 

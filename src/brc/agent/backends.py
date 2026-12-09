@@ -8,11 +8,16 @@ import uuid
 
 from . import corpus
 
+CLIENT_FILTERS = ("as_of", "closed_before")  # date-window filters applied after retrieval
+
 
 def _match(chunk: dict, f: dict) -> bool:
     for k, v in f.items():
-        if k == "as_of":
+        if k == "as_of":  # version in force on day v
             if not (chunk["effective_from"] <= v and (chunk["effective_to"] is None or v < chunk["effective_to"])):
+                return False
+        elif k == "closed_before":  # closed deviation reports known on day v (effective_to = closed date)
+            if not (chunk["effective_to"] and chunk["effective_to"] < v):
                 return False
         elif chunk.get(k) != v:
             return False
@@ -85,8 +90,9 @@ class DatabricksBackend:
         return [dict(zip(cols, row, strict=True)) for row in (r.result.data_array or [])] if r.result else []
 
     def search(self, query: str, filters: dict, k: int = 4) -> list[dict]:
-        f = {x: v for x, v in filters.items() if x != "as_of"}
-        body = {"query_text": query, "num_results": k * 2 if "as_of" in filters else k, "query_type": "HYBRID",
+        f = {x: v for x, v in filters.items() if x not in CLIENT_FILTERS}
+        client = {x: v for x, v in filters.items() if x in CLIENT_FILTERS}
+        body = {"query_text": query, "num_results": k * 4 if client else k, "query_type": "HYBRID",
                 "columns": ["chunk_id", "doc_id", "doc_type", "version", "status", "effective_from", "effective_to",
                             "section", "title", "text"]}
         if f:
@@ -99,7 +105,7 @@ class DatabricksBackend:
             score = r.pop("score", None)
             r = {c: r.get(c) for c in ["chunk_id", "doc_id", "doc_type", "version", "status", "effective_from",
                                        "effective_to", "section", "title", "text"]}
-            if "as_of" in filters and not _match(r, {"as_of": filters["as_of"]}):
+            if client and not _match(r, client):
                 continue
             out.append(dict(r, score=score))
         return out[:k]

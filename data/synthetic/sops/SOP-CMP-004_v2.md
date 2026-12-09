@@ -7,7 +7,7 @@
 - effective_from: 2024-01-01
 - effective_to: 2025-11-01
 
-**This version is superseded. Do not use it as a current instruction.**
+**This version is superseded since 2025-11-01. It applies to work done from 2024-01-01 to 2025-11-01.**
 
 ## 1 Purpose
 
@@ -23,4 +23,4 @@ A punch set is retired after 2,000,000 tablets. The operator records the tablets
 
 ## 5.2 Wear signs
 
-Rising weight RSD, picking or falling hardness at constant force indicate wear. Stop the press and inform QA.
+Rising weight RSD, picking or falling hardness at constant force indicate wear. Stop the press, segregate the tablets made since the last good IPC and inform QA.

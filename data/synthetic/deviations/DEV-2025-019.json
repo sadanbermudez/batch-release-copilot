@@ -1,0 +1,73 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-019",
+ "batch_id": "B26-0124",
+ "opened": "2025-10-28",
+ "closed": "2025-11-08",
+ "classification": "major",
+ "classification_rationale": "Process parameter and LOD out of limit; rework needed. Recurrence of DEV-2025-004 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "Granule moisture out of limit (LOD 2.35%) after fluid-bed drying on FB-02.",
+ "investigation": "Low inlet air (53.1 C) and a time-based end point explain the wet granules (SOP-DRY-002 v2 4.1, 4.2). Heater loop found out of tune.",
+ "root_cause_category": "process_parameter_excursion",
+ "root_cause_summary": "Low inlet air (53.1 C) and a time-based end point explain the wet granules (SOP-DRY-002 v2 4.1, 4.2).",
+ "impact": "Granules re-dried once under QA approval (SOP-GRN-001 5.2); LOD after rework within limit; all release tests met.",
+ "related_deviations": [
+  "DEV-2025-004"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-003",
+   "type": "corrective",
+   "action": "Reopen CAPA-25-003: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2025-11-27",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-02-25"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-012",
+   "type": "correction",
+   "action": "Re-tune the heater control loop and verify.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-27",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-03-27"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-013",
+   "type": "corrective",
+   "action": "End drying on outlet temperature, not time, in the recipe.",
+   "owner_role": "MSAT process engineer",
+   "due": "2025-12-12",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-03-12"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-014",
+   "type": "preventive",
+   "action": "Escalate repeated inlet alarms to the supervisor automatically.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-27",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-03-27"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DRY-002",
+   "version": "v2"
+  },
+  {
+   "doc_id": "SOP-GRN-001",
+   "version": "v2"
+  }
+ ]
+}

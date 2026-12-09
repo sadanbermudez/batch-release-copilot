@@ -49,15 +49,31 @@ def load_chunks(root: Path | None = None) -> list[dict]:
     for p in sorted((root / "deviations").glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
         refs = ", ".join(f"{r['doc_id']} {r['version']}" for r in d["references"])
+        capa = " ".join(_capa_text(c) for c in d["capa"])
+        extra = ""
+        if d.get("classification"):
+            extra += f" Classification: {d['classification']} ({d.get('classification_rationale', '')})"
+        if d.get("impact"):
+            extra += f" Impact: {d['impact']}"
+        if d.get("related_deviations"):
+            extra += f" Related: {', '.join(d['related_deviations'])}."
         chunks.append({
             "chunk_id": f"{d['dev_id']}:-:all", "doc_id": d["dev_id"], "doc_type": "deviation",
             "version": "-", "status": "closed", "effective_from": d["opened"], "effective_to": d["closed"],
             "section": "all", "title": f"Deviation {d['dev_id']} on batch {d['batch_id']}",
             "text": (f"Deviation {d['dev_id']} batch {d['batch_id']} opened {d['opened']}. {d['description']} "
                      f"Investigation: {d['investigation']} Root cause category: {d['root_cause_category']}. "
-                     f"CAPA: {' '.join(d['capa'])} References at the time: {refs}."),
+                     f"{extra} CAPA: {capa} References at the time: {refs}."),
         })
     return chunks
+
+
+def _capa_text(c) -> str:
+    if isinstance(c, str):
+        return c
+    eff = c.get("effectiveness_check") or {}
+    return (f"[{c.get('capa_id')}, {c.get('type')}] {c.get('action')} Owner: {c.get('owner_role')}; due {c.get('due')}; "
+            f"effectiveness check: {eff.get('criterion')} by {eff.get('due')}.")
 
 
 def load_batches(root: Path | None = None) -> dict[str, dict]:

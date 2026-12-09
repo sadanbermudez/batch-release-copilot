@@ -1,0 +1,49 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-032",
+ "batch_id": "B26-0147",
+ "opened": "2025-11-25",
+ "closed": "2025-12-16",
+ "classification": "major",
+ "classification_rationale": "Confirmed content uniformity OOS.",
+ "description": "Blend uniformity RSD 5.9% (limit 5.0%) on Line 1; content uniformity AV 17.9 (limit 15).",
+ "investigation": "Coarse API lot API-2334 (d90 near the limit) used without a flag; blend parameters normal. CU failure confirmed in phase II (SOP-OOS-016 4.2).",
+ "root_cause_category": "raw_material_variability",
+ "root_cause_summary": "Coarse API lot API-2334 (d90 near the limit) used without a flag; blend parameters normal.",
+ "impact": "Content uniformity OOS confirmed in phase II. Batch rejected.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-021",
+   "type": "corrective",
+   "action": "Add a supplier quality agreement limit of d90 65 um.",
+   "owner_role": "Materials QA specialist",
+   "due": "2026-01-24",
+   "effectiveness_check": {
+    "criterion": "next 5 API lots meet the 65 um limit",
+    "due": "2026-04-24"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-022",
+   "type": "preventive",
+   "action": "Pre-blend PSD check for new API lots.",
+   "owner_role": "QC laboratory manager",
+   "due": "2026-01-24",
+   "effectiveness_check": {
+    "criterion": "next 5 API lots meet the 65 um limit",
+    "due": "2026-04-24"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-MAT-009",
+   "version": "v2"
+  },
+  {
+   "doc_id": "SOP-OOS-016",
+   "version": "v1"
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "batch_id": "B26-0344",
+ "product": "Veltrin 200 mg immediate-release tablets",
+ "site": "Site A",
+ "line": 2,
+ "manufacture_date": "2026-07-16",
+ "equipment": {
+  "granulator": "GR-02",
+  "dryer": "FB-02",
+  "blender": "BL-02",
+  "press": "PR-02",
+  "nir_instrument": "NIR-SP-01",
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
+ },
+ "materials": [
+  {
+   "name": "API (veltrinide)",
+   "lot": "API-2297",
+   "supplier": "Corvane Fine Chemicals",
+   "first_batch_with_lot": false,
+   "coa": {
+    "d90_um": 55.0,
+    "d90_limit_um": 70
+   }
+  },
+  {
+   "name": "Microcrystalline cellulose",
+   "lot": "MCC-5135",
+   "supplier": "Brightfield Cellulose",
+   "first_batch_with_lot": false,
+   "coa": {
+    "moisture_pct": 4.1,
+    "moisture_limit_pct": 5.0,
+    "d50_um": 105.0
+   }
+  },
+  {
+   "name": "Binder (HPC)",
+   "lot": "HPC-963",
+   "supplier": "Aldermere Excipients",
+   "first_batch_with_lot": false,
+   "coa": {}
+  }
+ ],
+ "process": {
+  "dryer_inlet_c": {
+   "setpoint": 60,
+   "actual_mean": 59.2,
+   "alarms_ack": 0
+  },
+  "drying_end_point": "outlet air 42 C reached",
+  "granule_lod_pct": 1.55,
+  "granule_hold_hours": 1.1,
+  "blend": {
+   "time_min": 15.5,
+   "speed_rpm": 12,
+   "timer_second_person_check": true,
+   "uniformity_rsd_pct": 2.3,
+   "sampling_positions_used": 10
+  },
+  "compression": {
+   "punch_set_id": "PS-22",
+   "punch_set_tablets_total": 840335,
+   "weight_rsd_pct": 1.2,
+   "hardness_kp_mean": 9.5
+  }
+ },
+ "environment": {
+  "granulation_room_rh_max_pct": 38,
+  "granulation_room_rh_minutes_over_limit": 0,
+  "temp_c_max": 20.4,
+  "temp_minutes_over_limit": 0
+ },
+ "in_process_controls": {
+  "nir_assay_pct_lc_mean": 99.7,
+  "nir_assay_trend": "flat",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2026-07-15",
+   "batches_since_window_cleaning": 1,
+   "window_inspection_at_start": "clean"
+  },
+  "soft_sensor_tablet_ids": [
+   "test_342",
+   "test_155",
+   "test_196",
+   "test_443",
+   "test_332"
+  ],
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 100.2,
+  "content_uniformity_av": 4.4,
+  "dissolution_30min_pct_min_unit": 85,
+  "related_substances_total_pct": 0.32,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
+ },
+ "operators": {
+  "granulation": "OP-020",
+  "blending": "OP-014",
+  "compression": "OP-012",
+  "nir": "OP-016"
+ },
+ "operator_training_current_version": true,
+ "signatures": {
+  "second_person_verified_critical_entries": true,
+  "missing_signatures": [],
+  "late_entries_unmarked": []
+ },
+ "change_control": [],
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-01",
+  "date": "2026-07-25",
+  "comment": ""
+ },
+ "remarks": "Granulator torque alarm acknowledged, value within the validated range."
+}

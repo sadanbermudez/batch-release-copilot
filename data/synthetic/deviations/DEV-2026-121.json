@@ -1,0 +1,45 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-121",
+ "batch_id": "B26-0373",
+ "opened": "2026-08-20",
+ "closed": "2026-09-10",
+ "classification": "minor",
+ "classification_rationale": "Documentation lapse; values confirmed from another record.",
+ "description": "Batch record for Line 1 incomplete: second-person signature missing (API weight). All test results are in specification.",
+ "investigation": "Second-person verification is missing for API weight (SOP-DOC-011 v3, 4.2). Values confirmed from equipment printouts. No result is out of specification.",
+ "root_cause_category": "documentation_error",
+ "root_cause_summary": "Second-person verification is missing for API weight (SOP-DOC-011 v3, 4.2).",
+ "impact": "No product impact; values confirmed from equipment printouts.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-084",
+   "type": "preventive",
+   "action": "QA end-of-shift signature check on critical entries.",
+   "owner_role": "QA operations lead",
+   "due": "2026-11-18",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2027-02-16"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-085",
+   "type": "correction",
+   "action": "Complete verification against equipment printouts with a late-entry note.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-10-04",
+   "effectiveness_check": {
+    "criterion": "GDP finding rate below 2 per 100 records next quarter",
+    "due": "2027-01-02"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DOC-011",
+   "version": "v3"
+  }
+ ]
+}

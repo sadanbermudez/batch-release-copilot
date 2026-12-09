@@ -4,40 +4,40 @@
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
  "line": 2,
- "manufacture_date": "2026-06-08",
+ "manufacture_date": "2025-10-28",
  "equipment": {
   "granulator": "GR-02",
   "dryer": "FB-02",
   "blender": "BL-02",
   "press": "PR-02",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2253",
+   "lot": "API-2292",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 49.0,
+    "d90_um": 59.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5139",
+   "lot": "MCC-5172",
    "supplier": "Brightfield Cellulose",
    "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.2,
+    "moisture_pct": 4.0,
     "moisture_limit_pct": 5.0,
-    "d50_um": 111.0
+    "d50_um": 96.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-902",
+   "lot": "HPC-949",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,71 +46,80 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 59.8,
-   "alarms_ack": 0
+   "actual_mean": 53.1,
+   "alarms_ack": 3
   },
-  "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 1.68,
-  "granule_hold_hours": 1.1,
+  "drying_end_point": "fixed time reached (outlet 42 C not reached)",
+  "granule_lod_pct": 2.35,
+  "granule_hold_hours": 1.2,
   "blend": {
-   "time_min": 15,
+   "time_min": 14.5,
    "speed_rpm": 12,
    "timer_second_person_check": true,
-   "uniformity_rsd_pct": 3.4,
-   "sampling_positions_used": 10
+   "uniformity_rsd_pct": 2.7,
+   "sampling_positions_used": 5
   },
   "compression": {
-   "punch_set_id": "PS-23",
-   "punch_set_tablets_total": 283612,
-   "weight_rsd_pct": 1.2,
-   "hardness_kp_mean": 9.9
+   "punch_set_id": "PS-21",
+   "punch_set_tablets_total": 404636,
+   "weight_rsd_pct": 1.3,
+   "hardness_kp_mean": 10.6
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 40,
+  "granulation_room_rh_max_pct": 46,
   "granulation_room_rh_minutes_over_limit": 0,
-  "temp_c_max": 20.4
+  "temp_c_max": 22.5,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
-  "nir_assay_pct_lc_mean": 100.2,
+  "nir_assay_pct_lc_mean": 99.6,
   "nir_assay_trend": "flat",
-  "nir_probe": {
-   "window_cleaned_date": "2026-06-07",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-10-27",
    "batches_since_window_cleaning": 0,
    "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_358",
-   "test_213",
-   "test_013",
-   "test_131",
-   "test_232"
+   "test_459",
+   "test_436",
+   "test_427",
+   "test_215",
+   "test_120"
   ],
-  "hplc_assay_pct_lc": 100.2,
-  "content_uniformity_av": 5.8,
-  "qc_sampling": {
-   "first_result_pct_lc": null,
-   "retest_pct_lc": null,
-   "sample_position": "start, middle, end"
-  }
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 99.4,
+  "content_uniformity_av": 5.1,
+  "dissolution_30min_pct_min_unit": 88,
+  "related_substances_total_pct": 0.25,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-028",
-  "blending": "OP-027",
-  "compression": "OP-021",
-  "nir": "OP-028"
+  "granulation": "OP-020",
+  "blending": "OP-011",
+  "compression": "OP-026",
+  "nir": "OP-021"
  },
  "operator_training_current_version": true,
  "signatures": {
-  "second_person_verified_critical_entries": false,
-  "missing_signatures": [
-   "API weight",
-   "punch set id",
-   "dryer inlet set point"
-  ]
+  "second_person_verified_critical_entries": true,
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": "DEV-2026-024"
+ "open_deviation": null,
+ "closed_deviations": [
+  "DEV-2025-019"
+ ],
+ "disposition": {
+  "status": "released with QP comment",
+  "by": "QP-03",
+  "date": "2025-11-04",
+  "comment": "See DEV-2025-019."
+ },
+ "remarks": "No remarks."
 }

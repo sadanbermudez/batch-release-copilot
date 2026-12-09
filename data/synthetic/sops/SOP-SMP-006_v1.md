@@ -7,7 +7,7 @@
 - effective_from: 2024-03-01
 - effective_to: 2026-02-01
 
-**This version is superseded. Do not use it as a current instruction.**
+**This version is superseded since 2026-02-01. It applies to work done from 2024-03-01 to 2026-02-01.**
 
 ## 1 Purpose
 
@@ -23,4 +23,4 @@ Assay and uniformity samples are taken at the start, middle and end of compressi
 
 ## 5.1 Out-of-specification results
 
-An OOS result with a different sampling position than required is first checked as a possible sampling error. The retest is allowed only under the OOS procedure and with QA approval.
+An OOS result is investigated under SOP-OOS-016. A sample taken at a position other than required is checked in phase I as a possible assignable sampling error.

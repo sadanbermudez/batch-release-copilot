@@ -21,4 +21,4 @@ A punch set is retired after 1,200,000 tablets. The operator records the tablets
 
 ## 5.2 Wear signs
 
-Rising weight RSD, picking or falling hardness at constant force indicate wear. Stop the press and inform QA.
+Rising weight RSD, picking or falling hardness at constant force indicate wear. Stop the press, segregate the tablets made since the last good IPC and inform QA.

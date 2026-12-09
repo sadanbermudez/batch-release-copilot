@@ -1,0 +1,123 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "batch_id": "B26-0292",
+ "product": "Veltrin 200 mg immediate-release tablets",
+ "site": "Site A",
+ "line": 2,
+ "manufacture_date": "2026-05-15",
+ "equipment": {
+  "granulator": "GR-02",
+  "dryer": "FB-02",
+  "blender": "BL-02",
+  "press": "PR-02",
+  "nir_instrument": "NIR-SP-01",
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
+ },
+ "materials": [
+  {
+   "name": "API (veltrinide)",
+   "lot": "API-2213",
+   "supplier": "Corvane Fine Chemicals",
+   "first_batch_with_lot": false,
+   "coa": {
+    "d90_um": 54.0,
+    "d90_limit_um": 70
+   }
+  },
+  {
+   "name": "Microcrystalline cellulose",
+   "lot": "MCC-5152",
+   "supplier": "Brightfield Cellulose",
+   "first_batch_with_lot": false,
+   "coa": {
+    "moisture_pct": 4.0,
+    "moisture_limit_pct": 5.0,
+    "d50_um": 97.0
+   }
+  },
+  {
+   "name": "Binder (HPC)",
+   "lot": "HPC-974",
+   "supplier": "Aldermere Excipients",
+   "first_batch_with_lot": false,
+   "coa": {}
+  }
+ ],
+ "process": {
+  "dryer_inlet_c": {
+   "setpoint": 60,
+   "actual_mean": 58.7,
+   "alarms_ack": 0
+  },
+  "drying_end_point": "outlet air 42 C reached",
+  "granule_lod_pct": 1.66,
+  "granule_hold_hours": 1.0,
+  "blend": {
+   "time_min": 15.5,
+   "speed_rpm": 12,
+   "timer_second_person_check": true,
+   "uniformity_rsd_pct": 1.5,
+   "sampling_positions_used": 10
+  },
+  "compression": {
+   "punch_set_id": "PS-24",
+   "punch_set_tablets_total": 853276,
+   "weight_rsd_pct": 1.0,
+   "hardness_kp_mean": 10.3
+  }
+ },
+ "environment": {
+  "granulation_room_rh_max_pct": 41,
+  "granulation_room_rh_minutes_over_limit": 0,
+  "temp_c_max": 22.6,
+  "temp_minutes_over_limit": 0
+ },
+ "in_process_controls": {
+  "nir_assay_pct_lc_mean": 99.4,
+  "nir_assay_trend": "flat",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2026-05-13",
+   "batches_since_window_cleaning": 1,
+   "window_inspection_at_start": "clean"
+  },
+  "soft_sensor_tablet_ids": [
+   "test_287",
+   "test_238",
+   "test_081",
+   "test_322",
+   "test_220"
+  ],
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 99.1,
+  "content_uniformity_av": 6.8,
+  "dissolution_30min_pct_min_unit": 91,
+  "related_substances_total_pct": 0.24,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
+ },
+ "operators": {
+  "granulation": "OP-011",
+  "blending": "OP-018",
+  "compression": "OP-027",
+  "nir": "OP-013"
+ },
+ "operator_training_current_version": true,
+ "signatures": {
+  "second_person_verified_critical_entries": true,
+  "missing_signatures": [],
+  "late_entries_unmarked": []
+ },
+ "change_control": [],
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-02",
+  "date": "2026-05-26",
+  "comment": ""
+ },
+ "remarks": "Shift change during compression; handover recorded."
+}

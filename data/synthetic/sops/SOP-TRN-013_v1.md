@@ -15,6 +15,6 @@ This SOP defines training for operators.
 
 An operator works on a step only after training on the current SOP version is recorded.
 
-## 4.2 Retraining
+## 4.2 Procedure errors
 
-A deviation caused by a procedure error triggers retraining.
+A deviation caused by a procedure error is analysed for its system causes (missing check, unclear instruction, training record) before retraining is proposed.
