@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build and deploy the Databricks App (brc-deviation-console). Needs the databricks CLI on PATH, profile brc.
 set -euo pipefail
-B=${TMPDIR:-/tmp}/brc_app_build
+B=${BRC_APP_BUILD:-$(cygpath -m "${TMPDIR:-/tmp}")/brc_app_build}
 rm -rf "$B"; mkdir -p "$B"
 cp app/app.py app/app.yaml app/requirements.txt "$B"/
 cp -r src/brc "$B"/brc

@@ -1,0 +1,31 @@
+{
+ "endpoint": "databricks-gpt-oss-120b",
+ "judge": "databricks-meta-llama-3-3-70b-instruct",
+ "judge2": "databricks-gpt-oss-120b",
+ "n": 30,
+ "wall_s": 887,
+ "det_score": 0.86,
+ "category_top1": 0.6667,
+ "citations_valid": 1,
+ "must_cite_hit": 0.8,
+ "approval_rule": 1,
+ "schema_valid": 0.8333,
+ "category_top3": 0.8,
+ "superseded_cited": 0,
+ "judge_groundedness_mean": 3.67,
+ "judge_completeness_mean": 4.33,
+ "latency_p50_s": 40.27,
+ "latency_p95_s": 66.64,
+ "crashed_cases": 0,
+ "tokens_in_mean": 27370,
+ "tokens_out_mean": 3501,
+ "cost_usd_mean": 0.00621,
+ "guard_removed_citations_total": 0,
+ "mlflow_run_id": "43d0d16bd51843dda43de9d06e752c08",
+ "judge_vs_judge2_groundedness_within1": 0.294,
+ "judge_vs_judge2_groundedness_exact": 0.0,
+ "queue_eval": {
+  "requests": "53",
+  "decisions": "0"
+ }
+}

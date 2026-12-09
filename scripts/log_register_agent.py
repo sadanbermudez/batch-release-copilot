@@ -25,7 +25,7 @@ mlflow.set_registry_uri("databricks-uc")
 mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
 os.environ["BRC_LLM_ENDPOINT"] = a.endpoint
 with mlflow.start_run(run_name="log-agent"):
-    mlflow.log_params({"llm_endpoint": a.endpoint, "prompt_version": "sys-v5"})
+    mlflow.log_params({"llm_endpoint": a.endpoint, "prompt_version": "sys-v4"})
     info = mlflow.pyfunc.log_model(
         name="agent", python_model=str(ROOT / "src" / "brc" / "agent" / "responses_agent.py"),
         code_paths=[str(ROOT / "src" / "brc")],

@@ -1,0 +1,9 @@
+{
+  "tag": "final-qwen3-next-80b",
+  "endpoint": "databricks-qwen3-next-80b-a3b-instruct",
+  "prompt_version": "sys-v4",
+  "det_score": 0.9,
+  "tolerance": 0.05,
+  "superseded_cited_max": 0,
+  "note": "Recorded 2026-12-09 on the frozen v1 cases. Live gate allows 0.05 for LLM nondeterminism; the recorded-run gate allows none."
+}

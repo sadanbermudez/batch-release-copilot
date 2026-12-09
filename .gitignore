@@ -13,3 +13,5 @@ mlruns/
 .ruff_cache/
 dist/
 build/
+mlflow.db
+*.db

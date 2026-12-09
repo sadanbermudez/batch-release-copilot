@@ -29,6 +29,7 @@ from brc.agent.scorers import CHECKS, score_case  # noqa: E402
 
 JUDGE_PROMPT = (ROOT / "eval" / "judge_prompt_v1.md").read_text(encoding="utf-8")
 OUTS: dict = {}
+ERRS: dict = {}
 JUDGES: dict = {}
 
 
@@ -71,7 +72,11 @@ def main():
     mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
 
     def predict(case_id: str, request: str):
-        out = investigate(request, backend, a.endpoint)
+        try:
+            out = investigate(request, backend, a.endpoint)
+        except Exception as e:  # noqa: BLE001 - recorded, and the case counts as failed
+            ERRS[case_id] = f"{type(e).__name__}: {str(e)[:300]}"
+            raise
         OUTS[case_id] = out
         return {"answer": out["hypotheses"], "approval": out["approval"], "latency_s": out["meta"]["latency_s"]}
 
@@ -108,7 +113,8 @@ def main():
                              | {"det_score": 0.0}, "judge": {}, "judge2": {},
                              "meta": {"latency_s": 0.0, "input_tokens": 0, "output_tokens": 0, "cost_usd": None},
                              "guard": {"removed_citations": [], "injection_flags": [], "tool_calls": [],
-                                       "schema_ok": False}, "approval": {"status": "NO_RESULT"}, "crashed": True})
+                                       "schema_ok": False}, "approval": {"status": "NO_RESULT"}, "crashed": True,
+                             "error": ERRS.get(c["case_id"], "unknown")})
                 continue
             s = score_case(o, c)
             j = judge(o, c, a.judge)
