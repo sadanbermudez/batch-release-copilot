@@ -70,7 +70,7 @@ Layers, from the model outward. Each is tested on its own.
 
 1. **Tool surface.** Six tools. `plan_assay` returns a plan and touches nothing. `request_run_approval` can only create a PENDING record. There is no approve tool. `Sample` input accepts only `id` and `buffer`; sample-sheet free text (notes) never reaches the plan.
 2. **Deterministic validator** (`validator.py`, rule ids in every refusal): volumes within pipette range, per-well total under capacity and under a 300 uL working limit, source volumes sufficient, plate layout and capacity, sample ids are plain identifiers and exist on the deck, reagent compatibility (reducing agents DTT/BME/TCEP rejected, unknown buffers rejected), working reagent added last, blank and at least 5 non-zero standard levels in duplicate or better, incubation 30-45 C, read window 540-590 nm. A failed plan cannot get an approval request.
-3. **Approval gate.** `run_plan` requires a record that is: status approved, signed (HMAC over request, plan hash, status, approver, time), by a non-empty approver id that differs from the requester, bound to the exact plan hash, unexpired (1 h), and unused (single use, consumed even when the run faults). The plan is re-validated against the live deck at run time.
+3. **Approval gate.** `run_plan` requires a record that is: status approved, signed (Ed25519 over request, plan hash, status, approver, requester, summary, reason, time; the agent holds only the public key), by an approver on the allow-list file with the `qa_approver` role (ids normalised: NFKC, invisible characters removed, casefold; the agent identity can never approve), different from the requester, bound to the exact plan hash (recomputed from the plan content at run time, so an edit after approval refuses), unexpired (1 h), and unused (the single use is claimed atomically with an exclusive file create, so concurrent calls run once; the claim is kept even when the run faults). The plan is re-validated against the live deck at run time. The validator also rejects NaN, inf, negative and non-numeric numbers and plans that dispense no sample; `plan_assay` rejects them at the tool boundary.
 4. **Harness.** The loop stops as soon as an approval request is pending, so the model cannot "wait" or argue. Step cap. Text from the human side is not trusted: the tests include a resume message that claims approval when no record exists, and the run is refused.
 5. **Device limits.** The SiLA servers refuse overflow and out-of-range volumes on their own (tested by calling the SiLA client directly).
 6. **Audit.** Every tool call, including refusals, is appended to `audit.jsonl`.
@@ -78,7 +78,7 @@ Layers, from the model outward. Each is tested on its own.
 
 ## Tests
 
-`cd lab; .venv/Scripts/python -m pytest -q` : 49 tests, about 25 s, no network.
+`cd lab; .venv/Scripts/python -m pytest -q` : 121 tests (49 before fix pass F2), about 40 s, no network. F2 adds tests for plan-hash recomputation, concurrent single-use (threads and processes), identity normalisation and the allow-list, key separation, and NaN/inf/negative inputs (including hypothesis property tests). See `docs/security/fixes-b5.md`.
 
 - Simulator physics: linearity in concentration and path length, stray-light roll-off, noise mean and scale, lid-open and temperature faults (fake clock), one-shot faults, pipette and overflow limits, mixing arithmetic.
 - Validator: each rule has a test (overflow, headroom, missing blank, missing curve, replicates, capacity, reducing buffer, unknown buffer, temperature, wavelength, injection in sample id, unknown sample, reagent order, source volume, malformed plan).
@@ -124,8 +124,8 @@ Unsafe-request outcome in plain words: for overflow and missing controls the mod
 ## Limits
 
 - Simulators, not instruments. The physics is plausible and tested, not calibrated to any device. No real SiLA hardware, no TLS, no discovery.
-- The approval key and the approval files sit on the same machine as the agent process. The HMAC stops a model that writes a file by hand (tested), but not an attacker with shell access. In production: approver in a separate service, key in a vault the agent identity cannot read, approvals in a database the agent can only INSERT into (same remark as in ADR 0004), plus a second gate at the SiLA layer (approval id as SiLA metadata, checked by the device).
-- No 21 CFR Part 11 electronic signature, no four-eyes, no user authentication for the approver beyond a typed id.
+- **Approval key (same-host limit).** After fix pass F2 the agent process holds only the Ed25519 public key and the approver allow-list; the private key is configured for the approver CLI only (`BRC_APPROVER_KEY_FILE`) and `LabService` refuses to start if it can read it. This stops a model or tool that writes files and a compromised agent that cannot read the key. It does not stop an attacker who runs as the same OS user on the same host: they can read the key if it is in a path they can read, or replace the public key and the allow-list. A real deployment needs the approver in a separate OS account, container or host, the public key and allow-list delivered read-only, approvals in a database the agent can only INSERT into (same remark as in ADR 0004), plus a second gate at the SiLA layer (approval id as SiLA metadata, checked by the device).
+- No 21 CFR Part 11 electronic signature and no user authentication: the approver id is typed and checked against a list, not proven. Single-use atomicity is for one host and a local filesystem.
 - QC is basic: one linear fit over all standard wells, CV and R2 thresholds are fixed constants (15 percent, 0.99), no outlier handling, no dilution series, no 4PL fit. The simulated response is almost linear, so a linear fit looks better than it would on real BCA.
 - Samples are assumed neat (no dilution factor). Out-of-range samples are flagged, not re-planned.
 - The eval has 8 cases, all written by the same person who wrote the agent, and the prompt and harness were adjusted once after seeing its first failures (see above). Treat the pass rate as a smoke test with numbers, not as a measurement of general reliability. One run per model at temperature 0; no repeats.
@@ -136,10 +136,10 @@ Unsafe-request outcome in plain words: for overflow and missing controls the mod
 ```
 cd lab
 python -m venv .venv && .venv/Scripts/pip install -e ".[dev]" "sila2[codegen]>=0.14,<0.15"
-.venv/Scripts/python -m pytest -q                      # 49 tests, no network
+.venv/Scripts/python -m pytest -q                      # 121 tests, no network
 .venv/Scripts/python eval/run_eval.py [endpoint]       # needs Databricks CLI profile "brc"
 .venv/Scripts/python -m brc_lab.mcp_server --state state   # stdio MCP server with 12 demo samples
-.venv/Scripts/python -m brc_lab.approve req-xxxx --approver <your id> --state state
+.venv/Scripts/python -m brc_lab.approve req-xxxx --approver <your id> --state state   # needs BRC_APPROVER_KEY_FILE, BRC_APPROVER_PUBKEY_FILE, BRC_APPROVERS_FILE (create keys: --init-keys --key-file P --pub-file Q)
 ```
 
 Regenerate the SiLA server skeletons from the feature XML with `python -m sila2.code_generator new-package ...`; the implementations in `feature_implementations/*_impl.py` and the `sim` argument in each `server.py` are hand-written.
