@@ -1,0 +1,41 @@
+id,area,use_case,value_1_5,feasibility_1_5,score,data_readiness,gxp_risk,route,note
+M1,Manufacturing,NIR soft sensor for tablet assay with drift monitor,4,5,20,Medium,Medium,Build,Reference assays needed for recalibration. B1 prototype exists.
+M2,Manufacturing,Predictive maintenance for tablet presses,3,3,9,Medium,Low,Buy,Vendor tools exist; sensor history varies by plant.
+M3,Manufacturing,Blend uniformity and end-point prediction from NIR,4,3,12,Medium,Medium,Build,Needs in-line probe data at a second site.
+M4,Manufacturing,Process model (digital twin) for film coating,4,2,8,Low,Medium,Partner,"Needs mechanistic plus data model, little history."
+M5,Manufacturing,Yield and OEE anomaly detection,3,4,12,High,Low,Build,MES data already in the lakehouse.
+M6,Manufacturing,Energy and utilities optimisation,2,4,8,High,Low,Buy,Building-management vendors cover this.
+M7,Manufacturing,"Multivariate batch monitoring (golden batch, MSPC)",4,4,16,Medium,Medium,Build,Reuses T2/Q monitoring pattern from the soft sensor.
+M8,Manufacturing,Visual inspection of tablets and blisters,4,3,12,Low,High,Partner,Needs labelled defect images and camera hardware.
+M9,Manufacturing,Shift handover summaries,2,5,10,High,Low,Buy,"Low value, easy win, off-the-shelf copilots."
+Q1,Quality,"Deviation investigation agent (cited, human sign-off)",5,4,20,Medium,High,Build,Core of wave 1. B2 in progress.
+Q2,Quality,CAPA effectiveness analytics,3,3,9,Medium,Medium,Build,Needs consistent CAPA coding in Veeva.
+Q3,Quality,Batch record review by exception,5,3,15,Medium,High,Build,"Large value, but needs paper-to-digital clean-up."
+Q4,Quality,OOS/OOT trend detection in QC results,4,4,16,High,Medium,Build,"Statistical methods on LIMS data, little AI risk."
+Q5,Quality,SOP question answering for operators,3,4,12,High,Medium,Build,Version-aware retrieval; reuses Q1 index.
+Q6,Quality,Complaint triage and classification,3,4,12,Medium,Medium,Buy,QMS vendor features may cover it.
+Q7,Quality,Supplier quality risk scoring,3,3,9,Medium,Medium,Partner,External data sources needed.
+Q8,Quality,Environmental monitoring excursion prediction,3,3,9,Medium,Medium,Build,"Sparse excursions, few labels."
+Q9,Quality,Inspection readiness question answering,3,3,9,Medium,Medium,Build,Depends on clean document inventory.
+L1,Lab,Lab agent orchestrating instruments and LIMS,4,2,8,Low,High,Build,Needs instrument APIs (SiLA 2 or vendor SDKs). B5 planned.
+L2,Lab,Chromatography integration review assistant,3,3,9,Medium,High,Buy,CDS vendors ship review tools.
+L3,Lab,Stability study trend and shelf-life prediction,4,3,12,Medium,High,Build,Regulatory acceptance of model-based claims is slow.
+L4,Lab,Transcription and entry error checks for LIMS,3,4,12,High,Medium,Build,Rule-based checks plus anomaly flags.
+L5,Lab,Lab scheduling and sample prioritisation,3,4,12,High,Low,Build,Optimisation problem; data in LIMS.
+L6,Lab,ELN protocol drafting assistant,3,4,12,Medium,Low,Buy,ELN vendors add copilots.
+L7,Lab,Calibration transfer across NIR instruments,4,4,16,Medium,Medium,Build,Proven on the B1 data (PDS).
+L8,Lab,Reagent and consumable demand forecasting,2,4,8,High,Low,Buy,Standard forecasting.
+D1,Discovery,Antibody developability prediction,4,3,12,Medium,Low,Build,B6 planned; public data first.
+D2,Discovery,Literature triage and data extraction,3,4,12,High,Low,Buy,Many products; evaluate before building.
+D3,Discovery,Assay plate QC and dose-response fitting,3,5,15,High,Low,Build,"Well-understood statistics, quick."
+D4,Discovery,Target-evidence knowledge graph,3,2,6,Low,Low,Partner,Large curation effort.
+D5,Discovery,ADMET and molecular property prediction,4,3,12,Medium,Low,Partner,Foundation models and vendors exist.
+D6,Discovery,Cell culture titre prediction,4,3,12,Medium,Low,Build,Needs process history from development labs.
+D7,Discovery,Experiment design with active learning,4,3,12,Medium,Low,Build,Needs a lab loop; best after L1.
+R1,Regulatory,Clinical study report drafting assistant,4,2,8,Low,High,Partner,Needs structured TFL and protocol sources.
+R2,Regulatory,Regulatory change monitoring,3,4,12,High,Low,Buy,Commercial feeds exist.
+R3,Regulatory,Labelling and artwork consistency check,3,3,9,Medium,High,Buy,Packaging vendors offer it.
+R4,Regulatory,Change control impact assessment,4,3,12,Medium,High,Build,Needs links between documents and filings.
+R5,Regulatory,Document comparison for tech transfer,3,4,12,High,Medium,Build,Diff plus LLM summary.
+R6,Regulatory,Pharmacovigilance case intake triage,4,3,12,Medium,High,Buy,Safety vendors lead; high regulatory bar.
+R7,Regulatory,Enterprise knowledge assistant over about 2M documents,4,2,8,Low,Medium,Build,Per-document permissions are the hard part.
