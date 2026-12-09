@@ -59,17 +59,17 @@ def revoke_approver(sql, fq: str, email: str) -> None:
 
 
 def grant_statements(fq: str, app_principal: str, agent_principal: str) -> list[str]:
-    """Least-privilege grants. App: reads, plus writes ONLY to approval_decisions. Agent: writes ONLY to
-    approval_requests (+ the eval copy). Unity Catalog has no INSERT-only grant: MODIFY includes UPDATE and DELETE,
-    which delta.appendOnly rejects on the two approval tables. `approvers` is read-only for both."""
+    """Least-privilege grants. The agent (serving endpoint) writes NOTHING: it only reads. The App records the
+    request it prepared (requested_by = signed-in user) and the decision. Unity Catalog has no INSERT-only grant:
+    MODIFY includes UPDATE and DELETE, which delta.appendOnly rejects on the approval tables. `approvers` is
+    read-only for both. Free Edition: the endpoint's automatic identity cannot be named in a GRANT, so the
+    agent-side REVOKEs below only apply where it can (see docs/security/fixes.md)."""
     a, g = f"`{app_principal}`", f"`{agent_principal}`"
     reads = ["batch_records", "gold_predictions", "kb_chunks", "approvers", "approval_requests", "approval_decisions",
              "approval_status_v"]
-    out = [f"REVOKE MODIFY ON TABLE {fq}.approval_requests FROM {a}",
-           f"REVOKE MODIFY ON TABLE {fq}.approvers FROM {a}"]
+    out = [f"REVOKE MODIFY ON TABLE {fq}.approvers FROM {a}"]
     out += [f"GRANT SELECT ON TABLE {fq}.{t} TO {a}" for t in reads]
-    out.append(f"GRANT MODIFY ON TABLE {fq}.approval_decisions TO {a}")
-    out += [f"REVOKE MODIFY ON TABLE {fq}.approval_decisions FROM {g}", f"REVOKE MODIFY ON TABLE {fq}.approvers FROM {g}"]
+    out += [f"GRANT MODIFY ON TABLE {fq}.{t} TO {a}" for t in ("approval_requests", "approval_decisions")]
+    out += [f"REVOKE MODIFY ON TABLE {fq}.{t} FROM {g}" for t in ("approval_requests", "approval_decisions", "approvers")]
     out += [f"GRANT SELECT ON TABLE {fq}.{t} TO {g}" for t in ("batch_records", "gold_predictions", "kb_chunks")]
-    out += [f"GRANT MODIFY ON TABLE {fq}.{t} TO {g}" for t in ("approval_requests", "approval_requests_eval")]
     return out

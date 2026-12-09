@@ -10,6 +10,7 @@ dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "databricks-qwen3-next-80b-a3b-instruct")
 dbutils.widgets.text("alias", "champion")
+dbutils.widgets.text("warehouse_id", "")
 dbutils.widgets.text("experiment", "/Users/<email>/b2-deviation-agent")
 
 
@@ -18,6 +19,7 @@ class a:  # noqa: N801
     schema = dbutils.widgets.get("schema")
     endpoint = dbutils.widgets.get("endpoint")
     alias = dbutils.widgets.get("alias")
+    warehouse = dbutils.widgets.get("warehouse_id")
     experiment = dbutils.widgets.get("experiment")
 
 
@@ -40,6 +42,7 @@ fq = f"{a.catalog}.{a.schema}"
 mlflow.set_registry_uri("databricks-uc")
 mlflow.set_experiment(a.experiment)
 os.environ["BRC_LLM_ENDPOINT"] = a.endpoint
+os.environ["BRC_WAREHOUSE_ID"] = a.warehouse
 with mlflow.start_run(run_name="log-agent-linux"):
     mlflow.log_params({"llm_endpoint": a.endpoint, "prompt_version": "sys-v4"})
     info = mlflow.pyfunc.log_model(
@@ -47,7 +50,7 @@ with mlflow.start_run(run_name="log-agent-linux"):
         pip_requirements=["mlflow==3.18.1", "openai", "httpx", "databricks-sdk", "numpy", "pandas", "scipy", "scikit-learn"],
         input_example={"input": [{"role": "user", "content": "Batch B26-0128: NIR assay alarm on Line 1."}]},
         resources=[DatabricksServingEndpoint(a.endpoint), DatabricksVectorSearchIndex(f"{fq}.kb_chunks_index"),
-                   DatabricksSQLWarehouse("<warehouse-id>"), DatabricksTable(f"{fq}.batch_records"),
+                   DatabricksSQLWarehouse(a.warehouse), DatabricksTable(f"{fq}.batch_records"),
                    DatabricksTable(f"{fq}.gold_predictions"), DatabricksTable(f"{fq}.approval_requests")],
         registered_model_name=name)
 v = info.registered_model_version

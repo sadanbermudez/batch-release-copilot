@@ -280,13 +280,12 @@ def test_ensure_table_runs_migration_and_properties():
     assert any("SET TBLPROPERTIES" in s and "logRetentionDuration" in s for s in ran)
 
 
-def test_grants_split_agent_writes_requests_app_writes_decisions():
+def test_grants_agent_has_no_write_app_writes_requests_and_decisions_only():
     g = grant_statements("c.s", "app-sp", "agent-sp")
-    assert "GRANT MODIFY ON TABLE c.s.approval_decisions TO `app-sp`" in g
-    assert "GRANT MODIFY ON TABLE c.s.approval_requests TO `agent-sp`" in g
-    assert not any(s.startswith("GRANT MODIFY") and "approval_requests" in s and "app-sp" in s for s in g)
-    assert not any(s.startswith("GRANT MODIFY") and ("approval_decisions" in s or "approvers" in s) and "agent-sp" in s
-                   for s in g)
+    for t in ("approval_requests", "approval_decisions"):
+        assert f"GRANT MODIFY ON TABLE c.s.{t} TO `app-sp`" in g
+    assert not any(s.startswith("GRANT MODIFY") and "agent-sp" in s for s in g)
+    assert not any(s.startswith("GRANT MODIFY") and "approvers" in s for s in g)
 
 
 # ---- deployed endpoint path: the endpoint writes nothing, the App records the request as the signed-in user ----

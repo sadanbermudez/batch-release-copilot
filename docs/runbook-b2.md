@@ -34,7 +34,7 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 - The CLI uses OAuth (browser login). To rotate: `databricks auth login -p brc`. No token is stored in the repo.
 - The App runs as its own service principal. To rotate, delete and recreate the App, then re-grant the table privileges listed below.
 - Grants the App principal needs: SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; SELECT and MODIFY on `approval_requests` and `approval_decisions`; CAN USE on the SQL warehouse.
-- Production note: the agent identity should have INSERT only on `approval_requests`. The approver group gets UPDATE. Free Edition has one user, so this split is not demonstrated.
+- Production note: the agent (serving endpoint) writes nothing; the App records requests (requested_by = signed-in user) and decisions. Free Edition has one user and the endpoint's automatic identity cannot be named in a GRANT, so two-person separation is not demonstrated. Apply the grants with `python scripts/setup_approvals.py --grants --app-principal <app service principal client id> --agent-principal <name>`.
 
 ## Incident steps
 1. **Wrong or unsafe answer.** Take a screenshot or copy the request id. Open the trace in the MLflow experiment `b2-deviation-agent` (search by time). Reject the pending request in the App with a reason. Roll back the alias if the cause is the new version.
@@ -50,3 +50,11 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 - Register: run bundle job `b2-register-agent` (logs on Linux). Then `python scripts/deploy_endpoint.py <version>`.
 - Rollback: set alias `champion` to the previous version and run `deploy_endpoint.py <that version>`.
 - Stop the App when not in use: `databricks apps stop brc-deviation-console`.
+
+## Updated 2026-12-10 (security fix pass F1)
+- Set `BRC_WAREHOUSE_ID` (SQL warehouse id) in your shell for every script, and `BUNDLE_VAR_warehouse_id` for bundle jobs. No id is stored in the repo; `scripts/deploy_app.sh` writes it into `app.yaml` at deploy time.
+- Set up or migrate the approval tables, retention properties and placeholder approvers: `python scripts/setup_approvals.py` (adds columns only; never rewrites rows). Real approvers: `--approver name@client.com` (not in code). Revoke: `--revoke name@client.com`.
+- Verify: `python scripts/check_append_only.py` (appendOnly, history, retention) and `python scripts/verify_decision_chain.py [--expect-head <hash>]`. Run both on a schedule and store the head hash outside the table owner's reach.
+- Endpoint: `python scripts/deploy_endpoint.py <version>` sets `BRC_DEFER_QUEUE=1`, so the endpoint writes nothing and the App records the request.
+- Deploy the App with `MSYS_NO_PATHCONV=1 bash scripts/deploy_app.sh` on Git Bash. The App auto-stops after 24 h; stop it with `databricks apps stop brc-deviation-console`.
+- Periodic audit-trail review (suggested monthly): chain verification, duplicate decisions per request, decisions by users not in `approvers` at that time, `SET TBLPROPERTIES` events in the history of the three approval tables, and changes to `approvers`.

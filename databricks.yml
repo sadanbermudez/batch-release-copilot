@@ -18,6 +18,9 @@ variables:
     default: workspace
   schema:
     default: brc
+  warehouse_id:
+    description: SQL warehouse id; pass with BUNDLE_VAR_warehouse_id or --var, never committed
+    default: ""
   experiment_path:
     default: /Users/${workspace.current_user.userName}/b1-tablet-soft-sensor
 
@@ -133,6 +136,7 @@ resources:
               schema: ${var.schema}
               endpoint: databricks-qwen3-next-80b-a3b-instruct
               alias: champion
+              warehouse_id: ${var.warehouse_id}
       environments:
         - environment_key: default
           spec:
