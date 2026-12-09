@@ -21,6 +21,20 @@ MEANINGS = {
     "REJECTED": "Reviewed and rejected: not for submission to QMS",
 }
 MAX_RETRIES = 3
+VOID = "VOID"
+APP_WRITER = "service:brc-app"  # the App wrote the row; requested_by is the signed-in person
+VOID_APPROVER = "system:void-legacy"
+VOID_MEANING = "Voided by the system: the request has no human requester, so it can never be decided"
+VOID_REASON = "pre-fix request, no human requester"
+LEGACY_NOTE = "legacy: no human requester, cannot be decided"
+# Same rule as identity.is_human_identity, as a Spark RLIKE pattern (no backslashes, so no quoting problems).
+SQL_HUMAN = ("lower(trim(coalesce({c}, ''))) RLIKE '^[^@ ]+@[^@ ]+[.][^@ ]+$' "
+             "AND NOT startswith(lower(trim(coalesce({c}, ''))), 'service:')")
+
+
+def has_human_requester(req: dict | None) -> bool:
+    """True when the request was made by a real signed-in person (not empty, not a service identity)."""
+    return req is not None and is_human_identity(normalise_identity(req.get("requested_by")))
 
 
 class Forbidden(Exception):
@@ -69,11 +83,21 @@ def verify_chain(rows: list[dict]) -> list[str]:
 
     Rows are those with a seq (decisions written after the chain was introduced). Detects an edited field, a
     deleted row, a reordered row, a forked chain (two rows with the same seq) and an inserted row.
-    Cannot detect deletion of the newest rows (a truncated tail) unless the latest hash was recorded elsewhere:
+    A full recompute of every hash by the table owner is NOT detectable from the table alone: keep an external
+    anchor (publish the head hash periodically, scripts/print_chain_head.py). Cannot detect deletion of the newest rows (a truncated tail) unless the latest hash was recorded elsewhere:
     publish the head hash (see scripts/verify_decision_chain.py --print-head) to an independent place.
     """
     problems: list[str] = []
-    rows = sorted(rows, key=lambda r: int(r["seq"]))
+    unchained = [r for r in rows if r.get("seq") in (None, "")]
+    for r in unchained:
+        problems.append(f"decision {r.get('decision_id')}: no sequence number (row outside the chain)")
+    rows = sorted((r for r in rows if r not in unchained), key=lambda r: int(r["seq"]))
+    per_request: dict = {}
+    for r in rows:
+        per_request.setdefault(r.get("request_id"), []).append(int(r["seq"]))
+    for rid, seqs in per_request.items():
+        if len(seqs) > 1:
+            problems.append(f"request {rid}: {len(seqs)} decisions (seq {seqs}); one decision per request")
     prev, expect = GENESIS, 1
     for r in rows:
         seq = int(r["seq"])
@@ -130,10 +154,22 @@ class MemoryStore:
     def chain_rows(self):
         return [d for d in self.decisions if d.get("seq")]
 
+    def request_for_hash(self, h):
+        return next((r for r in self.requests.values() if draft_sha256(r.get("draft_json")) == h), None)
+
+    def insert_request(self, row) -> bool:
+        if self.request_for_hash(draft_sha256(row["draft_json"])) is not None or row["request_id"] in self.requests:
+            return False
+        self.requests[row["request_id"]] = dict(row)
+        return True
+
     def insert_decision(self, row) -> bool:
         """True only if THIS decision (by decision_id) was written."""
         if self.has_decision(row["request_id"]) or self.head() != (row["seq"] - 1, row["prev_hash"]):
             return False
+        req = self.requests.get(row["request_id"])
+        if req is not None and (row["decision"] == VOID) == has_human_requester(req):
+            return False  # human requests are never voided; requests without a human are only ever voided
         self.decisions.append(dict(row))
         return any(d["decision_id"] == row["decision_id"] for d in self.decisions)
 
@@ -168,19 +204,41 @@ class SqlStore:
 
     def chain_rows(self):
         cols = ", ".join(self.COLS)
-        rows = self.sql(f"SELECT {cols} FROM {self.fq}.approval_decisions WHERE seq IS NOT NULL ORDER BY seq")
-        return [dict(r, seq=int(r["seq"])) for r in rows]
+        rows = self.sql(f"SELECT {cols} FROM {self.fq}.approval_decisions ORDER BY seq")
+        return [dict(r, seq=int(r["seq"])) if r.get("seq") not in (None, "") else dict(r, seq=None) for r in rows]
+
+    def request_for_hash(self, h):
+        r = self.sql(f"SELECT request_id FROM {self.fq}.approval_requests WHERE sha2(draft_json, 256) = :h LIMIT 1",
+                     {"h": h})
+        return r[0] if r else None
+
+    def insert_request(self, row) -> bool:
+        """One request per draft hash, enforced in the INSERT itself."""
+        self.sql(
+            f"INSERT INTO {self.fq}.approval_requests (request_id, batch_id, draft_json, requested_by, submitted_by, "
+            "submitted_at) SELECT :r, :b, :d, :q, :s, current_timestamp() "
+            f"WHERE NOT EXISTS (SELECT 1 FROM {self.fq}.approval_requests x WHERE sha2(x.draft_json, 256) = :h "
+            "OR x.request_id = :r)",
+            {"r": row["request_id"], "b": row["batch_id"], "d": row["draft_json"], "q": row["requested_by"],
+             "s": row["submitted_by"], "h": draft_sha256(row["draft_json"])})
+        return bool(self.sql(f"SELECT 1 AS x FROM {self.fq}.approval_requests WHERE request_id = :r",
+                             {"r": row["request_id"]}))
 
     def insert_decision(self, row) -> bool:
-        """Insert, then confirm that THIS decision_id exists. Another approver's row never counts as ours."""
+        """Insert, then confirm that THIS decision_id exists. Another approver's row never counts as ours.
+        A VOID row is the one exception to the approver rule: it is written by the system, and only for a request
+        that has no human requester. A normal decision is only written for a request that has one."""
+        is_void = row["decision"] == VOID
         self.sql(
             f"INSERT INTO {self.fq}.approval_decisions ({', '.join(self.COLS)}) "
             "SELECT :id, r.request_id, :d, :u, :why, CAST(:t AS TIMESTAMP), :m, :h, CAST(:seq AS BIGINT), :prev, :rh "
             f"FROM {self.fq}.approval_requests r WHERE r.request_id = :r "
             "AND lower(trim(coalesce(r.requested_by, ''))) <> :u AND lower(trim(coalesce(r.submitted_by, ''))) <> :u "
             "AND sha2(r.draft_json, 256) = :h "
-            f"AND EXISTS (SELECT 1 FROM {self.fq}.approvers a WHERE lower(trim(a.email)) = :u "
-            "AND a.valid_from <= current_timestamp() AND (a.valid_to IS NULL OR a.valid_to > current_timestamp())) "
+            + (f"AND NOT ({SQL_HUMAN.format(c='r.requested_by')}) " if is_void else
+               f"AND {SQL_HUMAN.format(c='r.requested_by')} "
+               f"AND EXISTS (SELECT 1 FROM {self.fq}.approvers a WHERE lower(trim(a.email)) = :u "
+               "AND a.valid_from <= current_timestamp() AND (a.valid_to IS NULL OR a.valid_to > current_timestamp())) ") +
             f"AND NOT EXISTS (SELECT 1 FROM {self.fq}.approval_decisions x WHERE x.request_id = r.request_id) "
             f"AND (SELECT coalesce(max(y.seq), 0) FROM {self.fq}.approval_decisions y) = CAST(:seq AS BIGINT) - 1 "
             f"AND coalesce((SELECT max_by(z.row_hash, z.seq) FROM {self.fq}.approval_decisions z), 'GENESIS') = :prev",
@@ -215,6 +273,8 @@ def decide(store, user: str, request_id: str, decision: str, reason: str, *, mea
     req = store.get_request(request_id)
     if req is None:
         raise Forbidden("Unknown request.", 404)
+    if not has_human_requester(req):
+        raise Forbidden(LEGACY_NOTE, 403)
     if user in {normalise_identity(req.get("requested_by")), normalise_identity(req.get("submitted_by"))}:
         raise Forbidden("The requester cannot decide their own request.", 403)
     if (draft_hash or "") != draft_sha256(req.get("draft_json")):
@@ -233,3 +293,43 @@ def decide(store, user: str, request_id: str, decision: str, reason: str, *, mea
     if store.has_decision(request_id):
         raise Forbidden("Another decision for this request was recorded first. Yours was not recorded.", 409)
     raise Forbidden("Decision was not recorded (rule check failed in the database).", 409)
+
+
+def void_request(store, request_id: str, *, now: dt.datetime | None = None) -> dict:
+    """Append a VOID decision (system identity, chained) to a request that has no human requester.
+
+    Nothing is updated or deleted. The view then shows the request as VOID, so it leaves the pending queue.
+    Refused for a request that has a human requester or already has a decision."""
+    req = store.get_request(request_id)
+    if req is None:
+        raise Forbidden("Unknown request.", 404)
+    if has_human_requester(req):
+        raise Forbidden("Only a request with no human requester can be voided.", 403)
+    for _ in range(MAX_RETRIES):
+        if store.has_decision(request_id):
+            raise Forbidden("This request already has a decision.", 409)
+        seq0, prev = store.head()
+        row = {"decision_id": str(uuid.uuid4()), "request_id": request_id, "decision": VOID, "approver": VOID_APPROVER,
+               "reason": VOID_REASON, "decided_at": canon_ts(now or dt.datetime.now(dt.timezone.utc)),
+               "meaning": VOID_MEANING, "draft_sha256": draft_sha256(req.get("draft_json")), "seq": seq0 + 1,
+               "prev_hash": prev}
+        row["row_hash"] = row_hash(prev, row)
+        if store.insert_decision(row):
+            return row
+    raise Forbidden("Void was not recorded (rule check failed in the database).", 409)
+
+
+def request_approval(store, who: str, batch_id: str, draft_json: str, *, now=None) -> str:
+    """The signed-in human starts the approval request for the draft they were shown. One request per draft hash."""
+    who = normalise_identity(who)
+    if not is_human_identity(who):
+        raise Forbidden("Only a signed-in person can request approval.", 401)
+    if not (draft_json or "").strip() or not (batch_id or "").strip():
+        raise Forbidden("There is no draft to request approval for.", 400)
+    if store.request_for_hash(draft_sha256(draft_json)) is not None:
+        raise Forbidden("This draft was already submitted for approval.", 409)
+    rid = str(uuid.uuid4())
+    if not store.insert_request({"request_id": rid, "batch_id": batch_id, "draft_json": draft_json,
+                                 "requested_by": who, "submitted_by": APP_WRITER}):
+        raise Forbidden("This draft was already submitted for approval.", 409)
+    return rid

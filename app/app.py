@@ -18,9 +18,18 @@ import streamlit as st
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementParameterListItem as P
 
-from brc.agent.backends import request_insert
-from brc.agent.approvals import MEANINGS, Forbidden, SqlStore, decide, draft_sha256, identity_from_headers, verify_chain
-from brc.agent.render import draft_fields, safe_text
+from brc.agent.approvals import (
+    MEANINGS,
+    Forbidden,
+    SqlStore,
+    decide,
+    draft_sha256,
+    has_human_requester,
+    identity_from_headers,
+    request_approval,
+    verify_chain,
+)
+from brc.agent.render import draft_fields, evidence_line, safe_text
 
 CATALOG, SCHEMA = os.environ.get("BRC_CATALOG", "workspace"), os.environ.get("BRC_SCHEMA", "brc")
 FQ = f"{CATALOG}.{SCHEMA}"
@@ -50,6 +59,12 @@ def sql(stmt, params=None):
     return [dict(zip(cols, row, strict=True)) for row in (r.result.data_array or [])] if r.result else []
 
 
+def request_draft_json(out: dict) -> str | None:
+    """The draft exactly as the person saw it, without the display-only draft_id. Same text, same hash, every time."""
+    d = out.get("draft_report")
+    return json.dumps({k: v for k, v in d.items() if k != "draft_id"}) if isinstance(d, dict) else None
+
+
 def run_agent(req: str) -> dict:
     """Ask the agent. The signed-in user travels with the call so the request row carries THEM as requester."""
     if AGENT_ENDPOINT:
@@ -57,13 +72,11 @@ def run_agent(req: str) -> dict:
                                body={"input": [{"role": "user", "content": req}],
                                      "custom_inputs": {"requested_by": who}})
         out = json.loads(resp["output"][0]["content"][0]["text"])
-        row = out.pop("queue_row", None)
-        if row:  # the endpoint cannot write; WE record the request with the signed-in user as requester
-            sql(request_insert(FQ), {"r": row["request_id"], "b": row["batch_id"], "d": row["draft_json"],
-                                     "q": who, "s": "service:deviation-agent"})
+        out.pop("queue_row", None)  # never trusted: only a person pressing the button creates a request
+        out["approval"] = {"status": "NOT_SUBMITTED", "request_id": None, "note": "Only QA can approve."}
         return out
     from brc.agent.agent import default_backend, investigate
-    return investigate(req, default_backend(), os.environ.get("BRC_LLM_ENDPOINT", "databricks-gpt-oss-120b"),
+    return investigate(req, default_backend(), os.environ.get("BRC_LLM_ENDPOINT", "databricks-qwen3-next-80b-a3b-instruct"),
                        requested_by=who)
 
 
@@ -86,7 +99,7 @@ with tab1:
                 st.text(safe_text(f"#{h['rank']}  {h['root_cause_category']}  (confidence {float(h['confidence']):.2f})"))
                 st.text(safe_text(h["summary"]))
                 for e in h["evidence"]:
-                    st.text(safe_text(f"- {e.get('doc_id')} {e.get('version', '')} s{e.get('section', '')}: {e.get('fact', '')}"))
+                    st.text(evidence_line(e))
                 if h["next_checks"]:
                     st.text("Next checks")
                     st.text(safe_text("\n".join(f"- {x}" for x in h["next_checks"])))
@@ -97,7 +110,21 @@ with tab1:
                     st.code(safe_text(v), language=None)
         a = out.get("approval", {})
         st.info("Approval status and request id:")
-        st.text(safe_text(f"{a.get('status')}  {a.get('request_id')}"))
+        if a.get("request_id"):
+            st.text(safe_text(f"{a.get('status')}  {a.get('request_id')}"))
+        else:
+            st.text("No approval request yet. Nothing is queued until you request it.")
+            dj = request_draft_json(out)
+            batch_of_draft = (out.get("draft_report") or {}).get("batch_id", "")
+            if dj and st.button("Request QA approval", type="primary"):
+                try:
+                    rid = request_approval(SqlStore(sql, FQ), who, batch_of_draft, dj)
+                except Forbidden as e:
+                    st.error("Request refused:")
+                    st.text(safe_text(f"{e.status}: {e}"))
+                else:
+                    out["approval"] = {"status": "PENDING", "request_id": rid, "note": "Only QA can approve."}
+                    st.rerun()
         if out.get("guard", {}).get("injection_flags"):
             st.error("Instruction-like text found in a record and ignored:")
             st.text(safe_text("; ".join(out["guard"]["injection_flags"])))
@@ -126,6 +153,9 @@ with tab2:
                 st.caption("SHA-256 of the stored draft text (stored with your decision):")
                 st.text(dh)
             if r["status"] != "PENDING":
+                continue
+            if not has_human_requester(r):
+                st.warning("legacy: no human requester, cannot be decided")
                 continue
             if (r["requested_by"] or "").strip().casefold() == who:
                 st.caption("You requested this investigation, so you cannot decide it.")

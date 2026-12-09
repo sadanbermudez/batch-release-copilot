@@ -132,23 +132,18 @@ class DatabricksBackend:
 
 
 class DeferredQueueBackend(DatabricksBackend):
-    """Reads like DatabricksBackend but WRITES NOTHING: submit_for_approval only prepares the request row.
+    """Reads like DatabricksBackend but WRITES NOTHING and KEEPS NOTHING between calls.
 
-    The serving endpoint's automatic identity cannot (and should not) insert into approval_requests. The App, which
-    knows the signed-in user from the proxy header, writes the row with requested_by = that user. So the requester
-    can never be chosen by the caller of the endpoint, and the agent identity has no write access at all.
+    The serving endpoint's automatic identity cannot (and should not) insert into approval_requests, and the
+    endpoint returns no queue row: the signed-in person starts the request in the App ("Request QA approval"),
+    which records it with requested_by = that person. No state lives on this object, so one caller's draft can
+    never reach another caller (re-audit N1).
     """
 
     name = "databricks-deferred"
 
-    def __init__(self, *a, **kw):
-        super().__init__(*a, **kw)
-        self.pending: list[dict] = []
-
     def enqueue(self, row: dict) -> str:
-        rid = str(uuid.uuid4())
-        self.pending.append({"request_id": rid, "batch_id": row["batch_id"], "draft_json": row["draft_json"]})
-        return rid
+        return str(uuid.uuid4())  # a placeholder id only; nothing is stored. The response says NOT_SUBMITTED.
 
 
 def request_insert(fq: str):

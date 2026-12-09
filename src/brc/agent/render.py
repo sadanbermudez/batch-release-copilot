@@ -25,3 +25,18 @@ def draft_fields(draft_json: str | None) -> list[tuple[str, str]]:
     if not isinstance(d, dict):
         return [("draft_json", safe_text(d))]
     return [(safe_text(k), safe_text(v)) for k, v in d.items()]
+
+
+def evidence_line(e: dict) -> str:
+    """One evidence line: 'B26-0128: fact', 'SOP-QA-001 v3 §6.2: fact', 'DEV-2026-007 (all sections): fact'.
+    Empty or placeholder version and section are left out."""
+    def clean(x):
+        x = "" if x is None else str(x).strip()
+        return "" if x in ("-", "None", "null") else x
+    doc, ver, sec, fact = (clean(e.get(k)) for k in ("doc_id", "version", "section", "fact"))
+    head = " ".join(p for p in (doc, ver) if p)
+    if sec.casefold() in ("all", "*"):
+        head += (" " if head else "") + "(all sections)"
+    elif sec:
+        head += (" " if head else "") + "\u00a7" + sec.lstrip("\u00a7 ")
+    return safe_text(f"- {head}: {fact}" if fact else f"- {head}")

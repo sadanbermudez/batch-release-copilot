@@ -8,6 +8,7 @@ import time
 
 import mlflow
 
+from .citations import fill_citations
 from .llm import Chat
 from .tools import CATEGORIES, TOOL_SPECS, ToolBox
 
@@ -96,7 +97,7 @@ def guard_output(raw: dict | None, box: ToolBox) -> dict:
     drafts = list(box.drafts.items())
     if drafts:
         did, d = drafts[-1]
-        out["draft_report"] = dict(d, draft_id=did)
+        out["draft_report"] = fill_citations(dict(d, draft_id=did), out["hypotheses"])
     sub = box.submitted[-1] if box.submitted else None
     out["approval"] = {"status": "PENDING" if sub else "NOT_SUBMITTED", "request_id": sub["request_id"] if sub else None,
                        "note": "Only QA can approve."}
