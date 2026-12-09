@@ -26,6 +26,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m \"not evalgate\""
 markers = ["data: needs the raw shootout file (scripts/get_data.sh)", "evalgate: deterministic eval gate, calls live endpoints (run with -m evalgate)"]
 
 [tool.ruff.lint.per-file-ignores]
