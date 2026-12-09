@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: brc
+Version: 0.1.0
+Summary: Batch Release Copilot: NIR tablet soft sensor with drift detection and calibration transfer
+Requires-Python: >=3.10
+Requires-Dist: numpy
+Requires-Dist: scipy
+Requires-Dist: pandas
+Requires-Dist: pyarrow
+Requires-Dist: scikit-learn
+Provides-Extra: mlflow
+Requires-Dist: mlflow; extra == "mlflow"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: ruff; extra == "dev"

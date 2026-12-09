@@ -1,0 +1,12 @@
+numpy
+scipy
+pandas
+pyarrow
+scikit-learn
+
+[dev]
+pytest
+ruff
+
+[mlflow]
+mlflow
