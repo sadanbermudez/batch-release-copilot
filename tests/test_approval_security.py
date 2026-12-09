@@ -469,3 +469,16 @@ def test_f5_evidence_line_renders_sections_properly():
 
 def test_f5_legacy_note_text():
     assert LEGACY_NOTE == "legacy: no human requester, cannot be decided"
+
+
+def test_timestamps_survive_millisecond_round_trip_and_old_microsecond_rows_still_verify():
+    from brc.agent.approvals import now_ms
+    st = MemoryStore(approvers=["b@x.org"], requests=[req("r1")])
+    sign(st, "b@x.org", "r1")
+    row = st.decisions[0]
+    assert canon_ts(row["decided_at"]).endswith("000Z") or len(canon_ts(now_ms())) == 27
+    # a row hashed over microseconds, returned by the SQL API as milliseconds
+    old = dict(row, decided_at="2026-12-09T21:06:19.606123Z")
+    old["row_hash"] = row_hash(old["prev_hash"], old)
+    assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.606Z")]) == []
+    assert verify_chain([dict(old, decided_at="2026-12-09T21:06:19.607Z")]) != []

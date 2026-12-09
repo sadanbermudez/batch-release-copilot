@@ -16,6 +16,9 @@ import uuid
 from .identity import is_human_identity, normalise_identity
 
 GENESIS = "GENESIS"
+# Decision rows written before the hash chain existed (no seq). Listed by id, reviewed 2026-12-09; any other
+# row without a sequence number is reported as a problem. This list only ever grows through a reviewed change.
+KNOWN_UNCHAINED = frozenset({"297664d4-1763-472a-a6a3-70b5fedbc850"})
 MEANINGS = {
     "APPROVED": "Reviewed and approved for submission to QMS",
     "REJECTED": "Reviewed and rejected: not for submission to QMS",
@@ -71,11 +74,29 @@ def canon_ts(ts) -> str:
     return f"{m.group(1)}.{(m.group(2) or '').ljust(6, '0')[:6]}Z"
 
 
+def now_ms() -> dt.datetime:
+    """Current UTC time cut to whole milliseconds: the SQL API hands timestamps back with millisecond text, so a
+    hash over microseconds could not be recomputed from what the table returns (found in the F5 live run)."""
+    n = dt.datetime.now(dt.timezone.utc)
+    return n.replace(microsecond=n.microsecond // 1000 * 1000)
+
+
 def row_hash(prev_hash: str, row: dict) -> str:
     """Hash over every field that matters, in a fixed order, JSON-encoded so no field can run into the next."""
     payload = [prev_hash, int(row["seq"]), row["decision_id"], row["request_id"], row["decision"], row["approver"],
                row["reason"], row["meaning"], row["draft_sha256"], canon_ts(row["decided_at"])]
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _hash_matches_finer_time(r: dict) -> bool:
+    """Rows written before now_ms() existed were hashed over microsecond text, but the table returns milliseconds.
+    Accept such a row only if the hash matches some microsecond refinement of the stored millisecond time."""
+    try:
+        base = canon_ts(r["decided_at"])[:-4]  # 'YYYY-MM-DDTHH:MM:SS.mmm'
+        return any(row_hash(r.get("prev_hash") or "", dict(r, decided_at=f"{base}{u:03d}Z")) == r.get("row_hash")
+                   for u in range(1000))
+    except (KeyError, ValueError):
+        return False
 
 
 def verify_chain(rows: list[dict]) -> list[str]:
@@ -90,6 +111,8 @@ def verify_chain(rows: list[dict]) -> list[str]:
     problems: list[str] = []
     unchained = [r for r in rows if r.get("seq") in (None, "")]
     for r in unchained:
+        if r.get("decision_id") in KNOWN_UNCHAINED:
+            continue
         problems.append(f"decision {r.get('decision_id')}: no sequence number (row outside the chain)")
     rows = sorted((r for r in rows if r not in unchained), key=lambda r: int(r["seq"]))
     per_request: dict = {}
@@ -111,7 +134,7 @@ def verify_chain(rows: list[dict]) -> list[str]:
         except (KeyError, ValueError) as e:
             problems.append(f"seq {seq}: row unreadable ({e})")
             want = None
-        if want is not None and want != r.get("row_hash"):
+        if want is not None and want != r.get("row_hash") and not _hash_matches_finer_time(r):
             problems.append(f"seq {seq}: row_hash does not match the row content (row was altered)")
         prev, expect = r.get("row_hash") or "", seq + 1
     return problems
@@ -284,7 +307,7 @@ def decide(store, user: str, request_id: str, decision: str, reason: str, *, mea
             raise Forbidden("This request already has a decision. Decisions are never changed.", 409)
         seq0, prev = store.head()
         row = {"decision_id": str(uuid.uuid4()), "request_id": request_id, "decision": decision, "approver": user,
-               "reason": reason.strip(), "decided_at": canon_ts(now or dt.datetime.now(dt.timezone.utc)),
+               "reason": reason.strip(), "decided_at": canon_ts(now or now_ms()),
                "meaning": meaning, "draft_sha256": draft_hash, "seq": seq0 + 1, "prev_hash": prev}
         row["row_hash"] = row_hash(prev, row)
         if store.insert_decision(row):
@@ -310,7 +333,7 @@ def void_request(store, request_id: str, *, now: dt.datetime | None = None) -> d
             raise Forbidden("This request already has a decision.", 409)
         seq0, prev = store.head()
         row = {"decision_id": str(uuid.uuid4()), "request_id": request_id, "decision": VOID, "approver": VOID_APPROVER,
-               "reason": VOID_REASON, "decided_at": canon_ts(now or dt.datetime.now(dt.timezone.utc)),
+               "reason": VOID_REASON, "decided_at": canon_ts(now or now_ms()),
                "meaning": VOID_MEANING, "draft_sha256": draft_sha256(req.get("draft_json")), "seq": seq0 + 1,
                "prev_hash": prev}
         row["row_hash"] = row_hash(prev, row)
