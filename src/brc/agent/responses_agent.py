@@ -33,6 +33,9 @@ class DeviationAgent(ResponsesAgent):
                 output=[self.create_text_output_item(json.dumps(refusal), "msg_1")],  # type: ignore[list-item]
                 custom_outputs={"approval": refusal["approval"], "meta": {}})
         result = investigate(user, self._backend, self.endpoint, client=self._client, requested_by=who)
+        pending = getattr(self._backend, "pending", None)
+        if pending:  # deferred mode: the App records the row, with the signed-in user as requester
+            result["queue_row"] = pending[-1]
         text = json.dumps(result, ensure_ascii=False, indent=1)
         return ResponsesAgentResponse(
             output=[self.create_text_output_item(text, "msg_1")],  # type: ignore[list-item]

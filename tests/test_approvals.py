@@ -1,7 +1,6 @@
 import pytest
 
-from brc.agent.approvals import (
-    MEANINGS, Forbidden, MemoryStore, SqlStore, decide, draft_sha256, identity_from_headers)
+from brc.agent.approvals import MEANINGS, Forbidden, MemoryStore, SqlStore, decide, draft_sha256, identity_from_headers
 from brc.agent.tables import CONTRACTS, SchemaMismatch, check_history, check_schema, ddl
 
 REQ = {"request_id": "r1", "requested_by": "alice@x.org", "submitted_by": "service:deviation-agent"}

@@ -18,6 +18,7 @@ import streamlit as st
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementParameterListItem as P
 
+from brc.agent.backends import request_insert
 from brc.agent.approvals import MEANINGS, Forbidden, SqlStore, decide, draft_sha256, identity_from_headers, verify_chain
 from brc.agent.render import draft_fields, safe_text
 
@@ -55,7 +56,12 @@ def run_agent(req: str) -> dict:
         resp = w.api_client.do("POST", f"/serving-endpoints/{AGENT_ENDPOINT}/invocations",
                                body={"input": [{"role": "user", "content": req}],
                                      "custom_inputs": {"requested_by": who}})
-        return json.loads(resp["output"][0]["content"][0]["text"])
+        out = json.loads(resp["output"][0]["content"][0]["text"])
+        row = out.pop("queue_row", None)
+        if row:  # the endpoint cannot write; WE record the request with the signed-in user as requester
+            sql(request_insert(FQ), {"r": row["request_id"], "b": row["batch_id"], "d": row["draft_json"],
+                                     "q": who, "s": "service:deviation-agent"})
+        return out
     from brc.agent.agent import default_backend, investigate
     return investigate(req, default_backend(), os.environ.get("BRC_LLM_ENDPOINT", "databricks-gpt-oss-120b"),
                        requested_by=who)

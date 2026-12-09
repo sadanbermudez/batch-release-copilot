@@ -9,7 +9,17 @@ import pytest
 from brc.agent import agent as agent_mod
 from brc.agent import tables
 from brc.agent.approvals import (
-    GENESIS, MEANINGS, Forbidden, MemoryStore, SqlStore, canon_ts, decide, draft_sha256, row_hash, verify_chain)
+    GENESIS,
+    MEANINGS,
+    Forbidden,
+    MemoryStore,
+    SqlStore,
+    canon_ts,
+    decide,
+    draft_sha256,
+    row_hash,
+    verify_chain,
+)
 from brc.agent.backends import LocalBackend
 from brc.agent.identity import MissingRequester, normalise_identity, requester_from_inputs
 from brc.agent.setup_approvals import PLACEHOLDER_APPROVERS, ensure_table, grant_statements, seed_approvers
@@ -277,3 +287,34 @@ def test_grants_split_agent_writes_requests_app_writes_decisions():
     assert not any(s.startswith("GRANT MODIFY") and "approval_requests" in s and "app-sp" in s for s in g)
     assert not any(s.startswith("GRANT MODIFY") and ("approval_decisions" in s or "approvers" in s) and "agent-sp" in s
                    for s in g)
+
+
+# ---- deployed endpoint path: the endpoint writes nothing, the App records the request as the signed-in user ----
+def test_deferred_backend_writes_nothing_and_hands_the_row_to_the_app(monkeypatch):
+    import mlflow
+    from mlflow.types.responses import ResponsesAgentRequest
+
+    from brc.agent.backends import DeferredQueueBackend, request_insert
+    from brc.agent.responses_agent import DeviationAgent
+    mlflow.tracing.disable()
+    monkeypatch.setattr(agent_mod, "Chat", _fake_chat_with_submit())
+    local = LocalBackend()
+    b = DeferredQueueBackend.__new__(DeferredQueueBackend)        # no Databricks client in unit tests
+    b.pending = []
+    for attr in ("search", "get_batch", "soft_sensor"):
+        setattr(b, attr, getattr(local, attr))
+    a = DeviationAgent()
+    a._backend = b
+    r = a.predict(ResponsesAgentRequest(input=[{"role": "user", "content": "Batch B26-0128: t"}],
+                                        custom_inputs={"requested_by": "Alice@x.org"}))
+    out = json.loads(r.output[0].content[0]["text"])
+    row = out["queue_row"]
+    assert out["approval"]["status"] == "PENDING" and row["request_id"] == out["approval"]["request_id"]
+    assert "requested_by" not in row                                # the endpoint does not decide who requested
+    assert ":q" in request_insert("c.s") and "requested_by" in request_insert("c.s")
+
+
+def test_app_records_the_request_with_the_header_identity():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "app" / "app.py").read_text(encoding="utf-8")
+    assert '"q": who, "s": "service:deviation-agent"' in src

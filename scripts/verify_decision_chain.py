@@ -21,7 +21,7 @@ a = ap.parse_args()
 b = DatabricksBackend(profile=os.environ["BRC_PROFILE"])
 rows = SqlStore(b._sql, b.fq).chain_rows()
 problems = verify_chain(rows)
-legacy = b._sql(f"SELECT count(*) AS n FROM {b.fq}.approval_decisions WHERE seq IS NULL")[0]["n"]
+legacy = b._sql(f"SELECT count(*) AS n FROM {b.fq}.approval_decisions WHERE seq IS NULL")[0]["n"]  # noqa: S608
 head = rows[-1]["row_hash"] if rows else "GENESIS"
 print(f"chained rows: {len(rows)}  legacy rows without chain: {legacy}  head: {head}")
 for p in problems:
