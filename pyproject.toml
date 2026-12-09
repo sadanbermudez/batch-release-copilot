@@ -4,14 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brc"
-version = "0.1.0"
+version = "0.2.0"
 description = "Batch Release Copilot: NIR tablet soft sensor with drift detection and calibration transfer"
 requires-python = ">=3.10"
 dependencies = ["numpy", "scipy", "pandas", "pyarrow", "scikit-learn"]
 
 [project.optional-dependencies]
-mlflow = ["mlflow"]
-dev = ["pytest", "ruff"]
+mlflow = ["mlflow==3.18.1"]
+agent = ["mlflow==3.18.1", "openai", "databricks-sdk", "databricks-vectorsearch"]
+dev = ["pytest", "ruff", "pandas"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -25,7 +26,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["data: needs the raw shootout file (scripts/get_data.sh)"]
+markers = ["data: needs the raw shootout file (scripts/get_data.sh)", "evalgate: deterministic eval gate, calls live endpoints (run with -m evalgate)"]
 
 [tool.ruff.lint.per-file-ignores]
 "databricks/*" = ["F821", "E402", "E731", "I001", "N801"]

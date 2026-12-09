@@ -82,3 +82,22 @@ resources:
             dependencies:
               - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
               - mlflow==3.18.1
+    b2_build_kb:
+      name: b2-build-kb
+      tasks:
+        - task_key: build_kb
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/04_build_kb.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              endpoint: brc-vs
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.2.0-py3-none-any.whl
+              - mlflow==3.18.1
+              - databricks-vectorsearch
