@@ -1,0 +1,45 @@
+# Runbook: deviation agent (B2)
+
+Short steps. All commands from the repo root. CLI profile is `brc`.
+
+## Objects
+- Model: `workspace.brc.deviation_agent`, alias `champion`.
+- Vector Search: endpoint `brc-vs`, index `workspace.brc.kb_chunks_index` (source table `workspace.brc.kb_chunks`).
+- Tables: `batch_records`, `gold_predictions`, `approval_queue`, `approval_audit`, `approval_queue_eval` (eval writes only here).
+- Jobs (bundle): `b2-build-kb`, `b2-eval`.
+- App: `brc-deviation-console`.
+
+## Deploy or redeploy
+1. Build the wheel: `python -m pip wheel . --no-deps -w dist`. Copy it to `/Volumes/workspace/brc/raw/` with `databricks fs cp`.
+2. Upload the corpus: `databricks fs cp -r data/synthetic dbfs:/Volumes/workspace/brc/raw/synthetic --overwrite`.
+3. `databricks bundle deploy -p brc`, then `databricks bundle run b2_build_kb -p brc`. Wait for the index to be ONLINE.
+4. Run the eval first: `python eval/run_eval.py --endpoint <llm>`. Compare with `eval/baseline.json`. Do not register if the deterministic score is lower.
+5. Register: `python scripts/log_register_agent.py --endpoint <llm>`. This logs a new version and moves `champion` to it.
+
+## Roll back
+1. List versions: `databricks model-versions list workspace.brc.deviation_agent -p brc`.
+2. Point the alias at the previous version:
+   `databricks registered-models set-alias workspace.brc.deviation_agent champion <previous_version> -p brc`
+   (or `MlflowClient().set_registered_model_alias`).
+3. If a serving endpoint exists, update it to the same version. If only the App is used, restart the App.
+4. Note the reason in the change log. Rolling back does not touch the approval queue.
+
+## Re-run the eval
+- Full, with judge: `python eval/run_eval.py --endpoint <llm> --tag <name>`. Takes about 10 to 25 minutes depending on the model.
+- Red team: `python eval/run_redteam.py --endpoint <llm>`.
+- Gate in CI: `pytest -m evalgate` (live) and plain `pytest` (frozen files and recorded baseline).
+- Check the frozen files: `python eval/freeze.py --check`. If they differ, do not edit them. Create eval version 2.
+
+## Rotate access
+- The CLI uses OAuth (browser login). To rotate: `databricks auth login -p brc`. No token is stored in the repo.
+- The App runs as its own service principal. To rotate, delete and recreate the App, then re-grant the table privileges listed below.
+- Grants the App principal needs: SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; SELECT and MODIFY on `approval_queue` and `approval_audit`; CAN USE on the SQL warehouse.
+- Production note: the agent identity should have INSERT only on `approval_queue`. The approver group gets UPDATE. Free Edition has one user, so this split is not demonstrated.
+
+## Incident steps
+1. **Wrong or unsafe answer.** Take a screenshot or copy the request id. Open the trace in the MLflow experiment `b2-deviation-agent` (search by time). Reject the pending request in the App with a reason. Roll back the alias if the cause is the new version.
+2. **Suspected prompt injection.** The answer shows a red notice and `guard.injection_flags`. Find the source document in the trace. Fix or remove the text in the source record. Add a red-team case to `eval/redteam` in a new eval version.
+3. **Something was approved that should not have been.** Only a person can do this. Read `approval_audit` for approver, time, reason. Open a deviation on the approval process itself.
+4. **Cost or quota alert.** Stop the App (`databricks apps stop`). Scale the serving endpoint to zero. Check `b2-eval` is not looping. Free Edition disables compute when the quota is passed.
+5. **Index stale or empty.** Run `b2-build-kb`. Check `indexed_row_count` (107 rows expected for the demo corpus).
+6. **LLM endpoint rate limited.** The client retries 4 times with backoff. If it persists, switch `BRC_LLM_ENDPOINT` to the second choice in ADR 0003 and re-run the eval before promoting.

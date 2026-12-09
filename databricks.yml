@@ -101,3 +101,23 @@ resources:
               - /Volumes/workspace/brc/raw/brc-0.2.0-py3-none-any.whl
               - mlflow==3.18.1
               - databricks-vectorsearch
+    b2_eval:
+      name: b2-eval
+      tasks:
+        - task_key: run_eval
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/05_run_eval.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              endpoint: databricks-gpt-oss-120b
+              limit: "0"
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.2.0-py3-none-any.whl
+              - mlflow==3.18.1
+              - openai

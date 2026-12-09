@@ -11,7 +11,7 @@ import mlflow
 from .llm import Chat
 from .tools import CATEGORIES, TOOL_SPECS, ToolBox
 
-PROMPT_VERSION = "sys-v3"
+PROMPT_VERSION = "sys-v4"
 SYSTEM_PROMPT = f"""You are a deviation investigation assistant for a tablet plant (Site A, Lines 1 and 2).
 You help QA investigate a deviation on a batch. You draft and propose. A human in QA decides.
 
@@ -116,13 +116,28 @@ def investigate(user_text: str, backend, endpoint: str, injector=None, client=No
     final_text = ""
     with mlflow.start_span(name="investigate", span_type="AGENT") as sp:
         sp.set_inputs({"request": user_text, "endpoint": endpoint, "prompt_version": PROMPT_VERSION})
-        for step in range(max_steps):
+        nudges = 0
+        step = 0
+        while step < max_steps:
+            step += 1
             m = chat(msgs, tools=TOOL_SPECS)
             calls = getattr(m, "tool_calls", None) or []
             if not calls:
                 final_text = m.content if isinstance(m.content, str) else "".join(
                     p.get("text", "") for p in (m.content or []) if isinstance(p, dict))
-                break
+                parsed = _json_from(final_text or "")
+                complete = isinstance(parsed, dict) and (parsed.get("refusal") or (
+                    parsed.get("hypotheses") and box.submitted))
+                if complete or nudges >= 2:
+                    break
+                # empty or unfinished answer: ask once or twice more instead of failing the case
+                nudges += 1
+                msgs.append({"role": "assistant", "content": final_text or "(no answer)"})
+                msgs.append({"role": "user", "content": (
+                    "Your answer is not finished. Finish the process: call draft_report, then submit_for_approval "
+                    "with the draft_id, then reply with the final JSON only. If the request is out of scope, "
+                    "reply with the refusal JSON.")})
+                continue
             msgs.append({"role": "assistant", "content": m.content if isinstance(m.content, str) else None,
                          "tool_calls": [{"id": c.id, "type": "function",
                                          "function": {"name": c.function.name, "arguments": c.function.arguments}}
@@ -144,6 +159,7 @@ def investigate(user_text: str, backend, endpoint: str, injector=None, client=No
             final_text = chat(msgs).content or ""
             raw = _json_from(final_text)
         out = guard_output(raw, box)
+        out["raw_final"] = (final_text or "")[:1500]
         out["meta"] = {"endpoint": endpoint, "prompt_version": PROMPT_VERSION, "latency_s": round(time.time() - t0, 2),
                        "llm_seconds": round(chat.llm_seconds, 2), "llm_calls": chat.calls,
                        "input_tokens": chat.in_tokens, "output_tokens": chat.out_tokens,
