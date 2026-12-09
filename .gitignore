@@ -1,0 +1,10 @@
+data/raw/
+data/interim/
+*.mat
+*.parquet
+.env
+.secrets/
+__pycache__/
+.venv/
+mlruns/
+.databricks/
