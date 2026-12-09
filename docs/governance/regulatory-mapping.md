@@ -1,11 +1,11 @@
 # Regulatory mapping
 
-Status: version 1, 2026-12-09. A planning document, not legal or regulatory advice. Points I am not sure of are marked **to verify**. The final classification is the client's call, with counsel and the CSV lead. This document extends `docs/consulting/07-validation-approach.md` (branch `b7-consulting`) and maps each requirement to evidence that exists in this repo, or names the gap.
+Status: version 2, 2026-12-09. Regulatory statements come from the author's reading and have not been re-checked against the live texts; anything marked **to verify** must be checked against the current published text before it goes to a client. A planning document, not legal or regulatory advice. Points I am not sure of are marked **to verify**. The final classification is the client's call, with counsel and the CSV lead. This document extends `docs/consulting/07-validation-approach.md` and maps each requirement to evidence that exists in this repo, or names the gap.
 
 ## 1. EU AI Act: risk classification per component
 
 ### Reasoning steps used for every component
-1. Is it an AI system under Article 3(1)? A PLS regression with fixed rules is borderline; an LLM agent clearly is. Treat both as AI systems to be safe.
+1. Is it an AI system under Article 3(1)? Whether a fixed PLS regression is an "AI system" under Article 3(1) is doubtful; the Commission guidelines on the definition (February 2025) indicate that simple statistical prediction may fall outside (**to verify** wording). Treat it as in scope for planning. GMP rules (Annex 11, draft Annex 22) apply either way. An LLM agent clearly is an AI system.
 2. Is a research exclusion available? Article 2(6) excludes AI systems developed and put into service solely for scientific research and development. Article 2(8) excludes research and testing before placing on the market or putting into service.
 3. Is it prohibited (Article 5)? None of the components does anything listed there.
 4. Is it high-risk under Article 6(1)? That needs a safety component of a product covered by the Union harmonisation legislation in Annex I with third-party conformity assessment. Medicinal products law is not in Annex I as far as I can see (**to verify**). Machinery and medical device legislation are; neither applies here unless the system becomes a safety component of covered machinery.
@@ -16,7 +16,7 @@ Status: version 1, 2026-12-09. A planning document, not legal or regulatory advi
 | Component | Likely class | Reasoning | Duties that still apply | Confidence |
 | --- | --- | --- | --- | --- |
 | B1 soft sensor | Minimal risk | Process measurement, not a listed Annex III use; not a safety component under Annex I legislation (**to verify** if integrated into machinery control) | AI literacy for users (Article 4). GMP rules apply in full through Annex 11 and draft Annex 22 | medium |
-| B2 deviation agent | Minimal or limited risk, **with one watch point** | Assistive drafting with human approval. Not in Annex III. Watch point: root-cause category `operator_procedure_error` could be used to evaluate a named worker's conduct. Annex III area 4(b) covers AI used to monitor and evaluate the performance and behaviour of persons in work relationships. The design keeps operators as role ids and the intended use excludes evaluating individuals. If the client links outputs to named operators for HR purposes, classification must be re-assessed (**to verify** with counsel) | Article 50(1): users must know they are dealing with an AI system; the App says so on every page. AI literacy training for reviewers | medium |
+| B2 deviation agent | Minimal or limited risk, **with one watch point** | Assistive drafting with human approval. Not in Annex III. Watch point: root-cause category `operator_procedure_error` could be used to evaluate a named worker's conduct. Annex III area 4(b) covers AI used to monitor and evaluate the performance and behaviour of persons in work relationships. The design keeps operators as role ids and the intended use excludes evaluating individuals. If the client links outputs to named operators for HR purposes, classification must be re-assessed (**to verify** with counsel) | Article 50(1) obliges the provider to design the system so that people interacting with it are told it is AI (unless obvious from context). If Helvion becomes provider (see Roles) this is Helvion's duty. The App banner meets the intent. Confirm the applicable date (**to verify**). AI literacy training for reviewers | medium |
 | B3 Snowflake path | Same as B1 | Same model, different platform | Same as B1 | medium |
 | B5 lab agent | Minimal risk; possibly excluded under Article 2(6) or 2(8) in an R&D lab | Plans and runs an assay after human approval. If used in a GMP QC lab for release testing it is not R&D, and GMP rules govern it | AI literacy; Article 50 if users interact with it | low (**to verify** context of use) |
 | B6 antibody model | Excluded if used solely for research (Article 2(6)) | Discovery ranking of candidates, no decisions about people | none under the Act while it stays research | medium |
@@ -24,7 +24,7 @@ Status: version 1, 2026-12-09. A planning document, not legal or regulatory advi
 ### Roles and dates
 - The client is the **deployer**. It may become the **provider** if it puts the system into service under its own name, which is likely for an in-house system (**to verify**).
 - The LLM vendors are general-purpose AI model providers with their own obligations since 2 August 2025. Using a model through an API does not make the client a GPAI provider unless it modifies the model substantially.
-- Article 4 (AI literacy) and Article 5 apply since 2 February 2025. Most high-risk obligations were set to apply from 2 August 2026 and Annex I product rules from 2 August 2027. A Commission proposal of late 2025 would delay some high-risk dates (**to verify** the adopted text). None of this changes the minimal-risk reasoning above.
+- Article 4 (AI literacy) and Article 5 apply since 2 February 2025. The Act's original dates were 2 August 2026 for Annex III high-risk obligations and Article 50, and 2 August 2027 for Annex I product rules. The Digital Omnibus proposal (November 2025) would postpone parts of these. Check which dates are in force today (**to verify**). The minimal-risk reasoning does not depend on the dates.
 
 ## 2. GxP frameworks mapped to evidence in the repo
 Legend: **present** = artefact exists and is usable as evidence; **partial** = exists but incomplete for a validation pack; **gap** = not in the repo.
@@ -39,13 +39,13 @@ GAMP 5 2nd edition has an appendix on AI and machine learning (Appendix D11). IS
 | Category and life cycle | `docs/consulting/07-validation-approach.md` (category 4/5 mix, to confirm) | partial |
 | Data quality and data management for ML | `docs/b1-soft-sensor.md` (data, splits, ranges), `docs/governance/data-governance.md` | present for the prototype |
 | Model specification and design | ADR 0001, 0002, 0004 to 0007; `docs/architecture/` | present |
-| Independent test data and acceptance criteria set before testing | B1: CV on calibrate only, gates in `tests/test_model_gate.py`. B2: `eval/FROZEN.md` frozen before the first scored run | present |
+| Independent test data and acceptance criteria set before testing | B1: CV on calibrate only, gates in `tests/test_model_gate.py`. B2: dev set (`eval/FROZEN.md`), a separate held-out set and a red team; see `docs/eval-methodology.md` | partial: no independent test set on client data |
 | Configuration management | git, `databricks.yml`, pinned wheel versions, UC model versions and aliases | partial: no release tags yet |
 | Supplier assessment | none | gap |
 | Traceability matrix | none | gap |
 
 ### FDA Computer Software Assurance (CSA)
-Final guidance for production and quality system software, September 2025 (**to verify** date and scope). We use its approach, not its legal scope.
+Final guidance for production and quality system software, September 2025 (**to verify** date and scope). We use its approach, not its legal scope. Its scope is device manufacturers (QMSR). For drug GMP the legal basis is 21 CFR 210/211, Part 11 and EU Annex 11; GAMP 5 2nd ed. carries the same critical-thinking approach.
 
 | CSA idea | How it shows here | Status |
 | --- | --- | --- |
@@ -58,12 +58,13 @@ Final guidance for production and quality system software, September 2025 (**to 
 | Section | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | 11.10(a) | Validation | gates, eval, test files above | partial |
-| 11.10(c) | Protection of records for retention | Delta tables; retention design in data-governance.md | gap: append-only not enforced |
-| 11.10(d) | Limit access to authorised individuals | design: groups and grants (data-governance.md) | gap in prototype (one user, no group check in `app/app.py`) |
-| 11.10(e) | Secure, computer-generated, time-stamped audit trail | `approval_audit` with user, action, reason, `current_timestamp()` (`app/app.py`) | partial: App principal can modify it |
-| 11.10(g) | Authority checks | none in the App | gap |
+| 11.10(c) | Protection of records for retention | Delta tables; retention design in data-governance.md | Closed for row-level changes by ADR 0009. Residual: not WORM storage; restore and DR not demonstrated |
+| 11.10(d) | Limit access to authorised individuals | `approvers` allow-list, checked in code and inside the INSERT (ADR 0009); grants in data-governance.md | partial: no revocation or periodic access review yet |
+| 11.10(e) | Secure, computer-generated, time-stamped audit trail | `approval_decisions` (insert-only, `delta.appendOnly`) with approver, decision, reason, server time (UTC), and `approval_requests` with the draft text | partial. Residual: owner can unset the property, DROP is possible, history-log retention not yet set, no audit-trail review procedure |
+| 11.10(g) | Authority checks | allow-list in table, requester and submitter excluded (ADR 0009) | partial: needs revocation, review and an authorisation matrix tied to SOP roles |
 | 11.50, 11.70 | Signature manifestation and link to record | none | gap (ADR 0004 says out of scope) |
-| 11.100, 11.200 | Unique signatures, two components at signing | none | gap; option: keep the QMS as the signing system and treat the App as a pre-review tool |
+| 11.100, 11.200 | Unique signatures, two components at signing | none | gap. Position: the deviation record and its Part 11 signature live in the QMS; the App records acceptance of an AI draft only (pre-review). If signed in the App, 11.50, 11.70, 11.100, 11.200, 11.300 and Annex 11 clause 14 apply in full |
+| 11.10(b), (f), (i), (k), 11.300 | Copies for inspection, sequencing checks, training, documentation control, identification code controls | one decision per request and draft-before-submit (sequencing); no export, no training SOP | gap except sequencing |
 
 ### EU GMP Annex 11 (computerised systems, 2011; revision in consultation 2025, **to verify** status)
 | Clause | Evidence | Status |
@@ -73,7 +74,9 @@ Final guidance for production and quality system software, September 2025 (**to 
 | 4 Validation | gates and evals; validation approach doc | partial |
 | 5 Data (checks on data exchange) | data contracts C1 to C7 (design) | gap in code: overwrite with schema change allowed |
 | 7 Data storage, backup | RPO and RTO in `01-nfr-and-slos.md` (design) | gap |
-| 9 Audit trails | `approval_audit`; MLflow traces | partial |
+| 9 Audit trails | `approval_decisions`, `approval_requests`; MLflow traces | partial: no audit-trail review procedure |
+| 2 Personnel, 6 Accuracy checks, 8 Printouts | none | gap |
+| 15 Batch release | none; the agent never releases a batch. Under EU rules release is certified by the Qualified Person (Annex 16, **to verify**) | out of scope, noted |
 | 10 Change and configuration management | `02-environments-and-promotion.md`, `docs/runbook-b2.md` | partial: process designed, not run |
 | 11 Periodic evaluation | monthly frozen-eval re-run (design) | gap |
 | 12 Security | threat model; OAuth, no secrets in repo | partial |
@@ -89,10 +92,10 @@ My reading of the draft: it applies to AI models used in critical GMP applicatio
 | --- | --- | --- |
 | Scope | Static, deterministic PLS. In scope if used in a critical application | LLM. Not to be used in critical applications. Designed as assistive, human approves every output |
 | Intended use defined | model card | system card |
-| Acceptance criteria before testing | `tests/test_model_gate.py`, SOW acceptance table | `eval/FROZEN.md` (frozen before scoring); floors proposed in `01-nfr-and-slos.md` |
+| Acceptance criteria before testing | `tests/test_model_gate.py`, SOW acceptance table | `eval/FROZEN.md` (frozen before the first scored run, then used to tune the prompt and retry logic: a development set, not an independent test set). Held-out set and red team: see `docs/eval-methodology.md`. Independent held-out set on client data: not yet. Floors proposed in `01-nfr-and-slos.md` |
 | Test data independent of training | CV on calibrate only; separate test split | eval cases generated on different batches than corpus deviations, but from the same templates (stated weakness) |
 | Explainability | PLS loadings and regression vector can be inspected (ADR 0001) | citations with version and section for every claim |
-| Confidence or out-of-scope detection | T2 and Q drift monitor (ADR 0002) | confidence per hypothesis; refusal for out-of-scope requests |
+| Confidence or out-of-scope detection | T2 and Q drift monitor (ADR 0002) | model-stated (verbalised, uncalibrated) confidence per hypothesis; refusal for out-of-scope requests. Not equivalent to a calibrated confidence score |
 | Human oversight | process scientist reads value and flag | QA approval gate (ADR 0004) |
 | Change control and monitoring in operation | `02-environments-and-promotion.md`, `03-observability.md` | same |
 
@@ -103,18 +106,18 @@ Open question for the client (**to verify**): is in-process control with the sof
 | --- | --- | --- |
 | Model quality gate | `tests/test_model_gate.py`, `tests/test_drift.py` | B1 acceptance criteria |
 | Frozen eval with hashes | `eval/FROZEN.md`, `eval/freeze.py`, `tests/test_eval_gate.py` | B2 acceptance, independence of test data |
-| Eval results | `eval/results/v1_prompt_sys-v3/gpt-oss-120b.summary.json` and `.jsonl` | B2 performance record |
-| Red-team cases | `eval/redteam/redteam.jsonl`, `eval/run_redteam.py` | security testing (results pending) |
+| Eval results | `eval/results/` (see `docs/eval-methodology.md` for the recorded run) | B2 performance record |
+| Red-team cases | `eval/redteam/redteam.jsonl`, `eval/run_redteam.py` | security testing (results in `eval/results/`) |
 | Approval gate design and tests | ADR 0004, `src/brc/agent/tools.py`, `tests/test_agent_tools.py` | Part 11, Annex 22 human oversight |
 | Retrieval version control | ADR 0005 | data integrity of citations |
 | Configuration baseline | `databricks.yml`, `pyproject.toml`, wheel versions | Annex 11 clause 10 |
 | Runbook | `docs/runbook-b2.md` | incident and change handling |
 | Architecture and governance | `docs/architecture/`, `docs/governance/` | design specification, risk assessment |
-| Lab approval gate | ADR 0007, `lab/src/brc_lab/approvals.py`, `lab/tests/test_approval_gate.py` (branch `b5-lab-agent`) | separation of duties for instrument runs |
+| Lab approval gate | ADR 0007, `lab/src/brc_lab/approvals.py`, `lab/tests/test_approval_gate.py` | separation of duties for instrument runs |
 
 ## 4. Biggest gaps before a client validation
-1. Part 11 electronic signature and authority checks in the approval App, or a decision to keep signing in the QMS.
-2. Enforced append-only audit trail and identity split per actor.
+1. A decision on where the Part 11 electronic signature is applied (the position here is the QMS), plus authority checks with revocation and an audit-trail review procedure.
+2. Identity split per actor (agent and App principals) and a restore and DR demonstration for the append-only tables.
 3. Supplier assessments (Databricks, Microsoft, LLM provider).
 4. Traceability matrix from requirements to tests.
 5. Agent quality evidence on real data, with a judge calibrated against QA ratings.
