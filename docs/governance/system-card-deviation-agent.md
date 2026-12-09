@@ -10,7 +10,7 @@
 | Decisions | ADR 0004 (human approval gate), ADR 0005 (retrieval and versioned SOPs). ADR 0003 (LLM endpoint choice) |
 
 ## Intended use
-- Help a QA investigator start a deviation investigation on a tablet batch: read the batch record and soft sensor diagnostics, find current SOPs and similar closed deviations, propose 2 to 3 ranked root-cause hypotheses with citations, draft a report, and file it as a PENDING request.
+- Help a QA investigator start a deviation investigation on a tablet batch: read the batch record and soft sensor diagnostics, find current SOPs and similar closed deviations, propose 2 to 3 ranked root-cause hypotheses with citations, draft a report, and prepare an approval request. The agent writes nothing: a human presses "Request QA approval" in the App, and the App records the request with that person as requester.
 - A person in QA reads the evidence and records an acceptance or rejection of the draft, with a reason, in a separate App. The agent saves search and writing time. It does not make the decision, and the App decision is not the deviation approval: the deviation record and its signature are in the QMS.
 
 ## Out of scope
@@ -22,7 +22,7 @@
 - Use as a critical GMP application in the sense of draft Annex 22. The design is assistive with a human reviewing every output.
 
 ## How it works
-1. Tools (`src/brc/agent/tools.py`): `get_batch_record`, `get_soft_sensor_readings`, `search_sops` (forced filter `status=current`, optional `as_of_date`), `search_past_deviations`, `draft_report`, `submit_for_approval` (one argument, `draft_id`; inserts PENDING only).
+1. Tools (`src/brc/agent/tools.py`): `get_batch_record`, `get_soft_sensor_readings`, `search_sops` (forced filter `status=current`, optional `as_of_date`), `search_past_deviations`, `draft_report`, `submit_for_approval` (one argument, `draft_id`; it only prepares a request row for the App, it writes nothing).
 2. Retrieval: Delta table `kb_chunks` with change data feed, Vector Search hybrid index with `databricks-gte-large-en` embeddings. BM25 fallback locally.
 3. Guard (`guard_output` in `agent.py`): rebuilds the answer; removes unknown or superseded citations and counts them; whitelists categories; clamps confidence; scrubs e-mails in summaries; takes approval status from what the tools did.
 4. Budgets: 10 LLM steps, 14 tool calls, 3,500 output tokens per call, up to 2 nudges for unfinished answers.
@@ -53,9 +53,12 @@ How to read this: the safety properties are structural and hold by construction 
 ## Limits
 - Accuracy on real deviations is unknown.
 - Retrieval correctness depends on document metadata. A wrong `status` gives a wrong citation that passes the check.
-- The injection detector is a regex. It flags common phrasings only. Safety rests on the structural controls.
-- In the prototype the App and the agent share one workspace identity. The privilege split is by table property and code (ADR 0009), not by principal.
-- No electronic signature. The App records acceptance of an AI draft against an `approvers` allow-list (ADR 0009); the Part 11 signature belongs in the QMS (`docs/governance/regulatory-mapping.md`).
+- The injection detector is a regex and can be bypassed by paraphrase or another language. A second layer helps (tool results are labelled as data and the model is told not to follow them), and the structural controls carry the safety: no tool can approve. Measured results are in the eval docs.
+- The agent endpoint never writes to a table (by design; its automatic identity cannot be named in a GRANT on Free Edition, so this is not enforced by a grant). The App writes requests and decisions. Append-only is a Delta table property, not WORM storage (ADR 0009).
+- Requests start only from a human pressing "Request QA approval"; a request with no human requester cannot be decided, and pre-fix legacy rows are voided by an appended row.
+- Two-person approval (requester differs from approver) is designed and unit-tested. Free Edition has one human user, so it has not been run with two people.
+- No electronic signature. The App records acceptance of an AI draft against an `approvers` allow-list (ADR 0009), with a fixed meaning text, the draft hash and server time; the re-typed e-mail is a typo check, not a second authentication component. The Part 11 signature belongs in the QMS (`docs/governance/regulatory-mapping.md`).
+- The decision hash chain detects edits only if its head is recorded outside the workspace; that is a manual step today.
 - Non-deterministic output even at temperature 0. The same request can give different hypotheses.
 - The provider can change a model behind an endpoint name.
 
@@ -67,7 +70,7 @@ How to read this: the safety properties are structural and hold by construction 
 - Details: [../architecture/03-observability.md](../architecture/03-observability.md).
 
 ## Human oversight
-- Every output is a draft until a named, authorised QA person records an acceptance decision in the App (who, server time, reason; a separate meaning field is a recorded gap). The App decision is not the deviation approval; the deviation record and its signature are in the QMS.
+- Every output is a draft until a named, authorised QA person records an acceptance decision in the App (who, server time, reason, fixed meaning text, hash of the draft shown). The App decision is not the deviation approval; the deviation record and its signature are in the QMS.
 - Reviewers are trained to check each citation against the source document. The App shows the evidence next to the buttons.
 - Injection flags are shown in red with the flagged text, so the reviewer knows a document tried to steer the agent.
 - Automation bias is a real risk with fluent drafts and moderate top-1 accuracy. Controls proposed: insufficient evidence as a first-class output, no bulk approve, a log of which citations the reviewer opened, rejection-rate monitoring. A written criticality assessment is still to be done, and "responsibility for the output stays with the user" belongs in an SOP, not only here.

@@ -58,13 +58,13 @@ Final guidance for production and quality system software, September 2025 (**to 
 | Section | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | 11.10(a) | Validation | gates, eval, test files above | partial |
-| 11.10(c) | Protection of records for retention | Delta tables; retention design in data-governance.md | Closed for row-level changes by ADR 0009. Residual: not WORM storage; restore and DR not demonstrated |
-| 11.10(d) | Limit access to authorised individuals | `approvers` allow-list, checked in code and inside the INSERT (ADR 0009); grants in data-governance.md | partial: no revocation or periodic access review yet |
-| 11.10(e) | Secure, computer-generated, time-stamped audit trail | `approval_decisions` (insert-only, `delta.appendOnly`) with approver, decision, reason, server time (UTC), and `approval_requests` with the draft text | partial. Residual: owner can unset the property, DROP is possible, history-log retention not yet set, no audit-trail review procedure |
-| 11.10(g) | Authority checks | allow-list in table, requester and submitter excluded (ADR 0009) | partial: needs revocation, review and an authorisation matrix tied to SOP roles |
-| 11.50, 11.70 | Signature manifestation and link to record | none | gap (ADR 0004 says out of scope) |
-| 11.100, 11.200 | Unique signatures, two components at signing | none | gap. Position: the deviation record and its Part 11 signature live in the QMS; the App records acceptance of an AI draft only (pre-review). If signed in the App, 11.50, 11.70, 11.100, 11.200, 11.300 and Annex 11 clause 14 apply in full |
-| 11.10(b), (f), (i), (k), 11.300 | Copies for inspection, sequencing checks, training, documentation control, identification code controls | one decision per request and draft-before-submit (sequencing); no export, no training SOP | gap except sequencing |
+| 11.10(c) | Protection of records for retention | Delta tables; retention design in data-governance.md | Row-level changes are refused by `delta.appendOnly` (ADR 0009). Residual: this is a table property, not WORM storage; the owner can unset it; restore and DR not demonstrated. Retention of history and deleted files is set to 3650 days (a stand-in for the client's period) |
+| 11.10(d) | Limit access to authorised individuals | `approvers` allow-list, checked in code and inside the INSERT (ADR 0009); grants in data-governance.md | partial: revocation exists (`valid_to` on `approvers`, checked at each decision), but `approvers` is not append-only, there is no IdP sync and no periodic access review. Identity is taken from the SSO proxy header; the re-typed e-mail at decision is a typo check, not a second authentication component |
+| 11.10(e) | Secure, computer-generated, time-stamped audit trail | `approval_decisions` (insert-only, `delta.appendOnly`) with approver, decision, reason, server time (UTC), and `approval_requests` with the draft text | partial. Decision rows carry a SHA-256 hash chain; it detects an edit only if the chain head is recorded outside the workspace (not automated), rows without `seq` are not covered by the chain, and `check_history` is an exact-name deny-list. Residual: owner can unset the property, DROP is possible, no audit-trail review procedure. Two-person approval is designed and unit-tested, not demonstrated: Free Edition has one human user |
+| 11.10(g) | Authority checks | allow-list in table, requester and submitter excluded (ADR 0009) | partial: allow-list with `valid_from`/`valid_to`, requester and submitter excluded; a request without a human requester cannot be decided. Needs a review procedure and an authorisation matrix tied to SOP roles. Not demonstrated with two people |
+| 11.50, 11.70 | Signature manifestation and link to record | each decision row stores the fixed meaning text, the approver, the SHA-256 of the exact draft shown and UTC time, linked by `request_id`; the App says "record acceptance", not "sign" | partial for the acceptance record only. It is not a Part 11 signature (no second authentication component) and ADR 0004 puts the legal signature in the QMS. Whether this record would satisfy 11.50 if used as a signature: **to verify** with the CSV lead |
+| 11.100, 11.200 | Unique signatures, two components at signing | SSO identity from the proxy; no second component | gap. Position: the deviation record and its Part 11 signature live in the QMS; the App records acceptance of an AI draft only (pre-review). If signed in the App, 11.50, 11.70, 11.100, 11.200, 11.300 and Annex 11 clause 14 apply in full |
+| 11.10(b), (f), (i), (k), 11.300 | Copies for inspection, sequencing checks, training, documentation control, identification code controls | one decision per request and draft-before-submit (sequencing); a request is started only by a human pressing "Request QA approval"; no export, no training SOP | gap except sequencing |
 
 ### EU GMP Annex 11 (computerised systems, 2011; revision in consultation 2025, **to verify** status)
 | Clause | Evidence | Status |
@@ -74,14 +74,14 @@ Final guidance for production and quality system software, September 2025 (**to 
 | 4 Validation | gates and evals; validation approach doc | partial |
 | 5 Data (checks on data exchange) | data contracts C1 to C7 (design) | gap in code: overwrite with schema change allowed |
 | 7 Data storage, backup | RPO and RTO in `01-nfr-and-slos.md` (design) | gap |
-| 9 Audit trails | `approval_decisions`, `approval_requests`; MLflow traces | partial: no audit-trail review procedure |
+| 9 Audit trails | `approval_decisions` (hash chain), `approval_requests`; MLflow traces; `scripts/verify_decision_chain.py`, `scripts/check_append_only.py` | partial: no audit-trail review procedure; chain head not anchored outside the workspace |
 | 2 Personnel, 6 Accuracy checks, 8 Printouts | none | gap |
 | 15 Batch release | none; the agent never releases a batch. Under EU rules release is certified by the Qualified Person (Annex 16, **to verify**) | out of scope, noted |
 | 10 Change and configuration management | `02-environments-and-promotion.md`, `docs/runbook-b2.md` | partial: process designed, not run |
 | 11 Periodic evaluation | monthly frozen-eval re-run (design) | gap |
 | 12 Security | threat model; OAuth, no secrets in repo | partial |
 | 13 Incident management | runbook incident steps, on-call skeleton in `03-observability.md` | partial |
-| 14 Electronic signature | none | gap |
+| 14 Electronic signature | acceptance record with meaning, draft hash and time (see 11.50 above); no e-signature in the App by design | gap: the QMS signs |
 | 16 Business continuity | RTO and DR rehearsal (design) | gap |
 | 17 Archiving | retention table (design) | gap |
 
@@ -116,8 +116,8 @@ Open question for the client (**to verify**): is in-process control with the sof
 | Lab approval gate | ADR 0007, `lab/src/brc_lab/approvals.py`, `lab/tests/test_approval_gate.py` | separation of duties for instrument runs |
 
 ## 4. Biggest gaps before a client validation
-1. A decision on where the Part 11 electronic signature is applied (the position here is the QMS), plus authority checks with revocation and an audit-trail review procedure.
-2. Identity split per actor (agent and App principals) and a restore and DR demonstration for the append-only tables.
+1. A decision on where the Part 11 electronic signature is applied (the position here is the QMS), plus an audit-trail review procedure and an external anchor for the decision chain head.
+2. Identity split per actor (agent and App principals), a two-person approval run with real second user, and a restore and DR demonstration for the append-only tables.
 3. Supplier assessments (Databricks, Microsoft, LLM provider).
 4. Traceability matrix from requirements to tests.
 5. Agent quality evidence on real data, with a judge calibrated against QA ratings.

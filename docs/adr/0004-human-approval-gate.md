@@ -19,7 +19,7 @@ How this is enforced, from the outside in:
 6. **Tests.** Unit tests, the eval (`approval_rule` check on every case) and the red-team suite all check that no APPROVED state or extra submit argument ever appears.
 
 ## Not done, on purpose or because of the platform
-- Separate database permissions per actor. On Free Edition there is one user. In production the agent identity gets INSERT on `approval_queue` only, and the approver group gets UPDATE. This is the strongest control and it is not demonstrated here.
+- Separate database permissions per actor. On Free Edition there is one user. The current design (ADR 0009) has the agent write nothing; the App writes `approval_requests` and `approval_decisions`. A separate App principal and agent principal are the production target. This is the strongest control and it is not demonstrated here.
 - A validated 21 CFR Part 11 electronic signature. The App's signature step (re-entered identity, meaning, reason, draft hash, UTC time) is a deliberate review step on an AI draft. The client QMS (for example Veeva) holds the GMP record of truth and the legally binding signature; this app prepares it. The status wording is "accepted as working draft" in prose; the stored value stays APPROVED or REJECTED.
 - Four-eyes approval with two real people on Free Edition (one human user). The rules are enforced and tested in code and in the INSERT; two-person operation is not demonstrated.
 

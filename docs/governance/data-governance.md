@@ -39,8 +39,8 @@ Principles: least privilege; groups, not users; service principals for every aut
 | --- | --- | --- |
 | `sp-brc-deploy-<env>` | CI/CD deploys bundles, sets aliases in prod | workspace deploy rights; `APPLY TAG`, model alias rights in `ml` schema |
 | `sp-brc-jobs-<env>` | runs ingestion, training, scoring, KB build | MODIFY on bronze, silver, gold, kb; SELECT on raw volume |
-| `sp-brc-agent-<env>` | agent endpoint identity | SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; query on the index; write on the request table only; query on the LLM endpoint |
-| `sp-brc-app-<env>` | the App | SELECT on requests; INSERT into `approval_decisions`; SELECT on `approvers` |
+| `sp-brc-agent-<env>` | agent endpoint identity | SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; query on the index; query on the LLM endpoint. **No write access to any table.** |
+| `sp-brc-app-<env>` | the App | MODIFY on `approval_requests` and `approval_decisions` (both append-only; the grant cannot be narrower than MODIFY, see below); SELECT on `approvers`, `approval_status_v` and the data it shows |
 
 ### Grant matrix (target, prod catalog `brc_prod`)
 | Object | jobs SP | agent SP | app SP | qa-reviewers | qa-approvers | pat | auditors | run-team |
@@ -48,20 +48,22 @@ Principles: least privilege; groups, not users; service principals for every aut
 | `bronze.*`, `silver.*` | MODIFY | - | - | - | - | SELECT | SELECT | - |
 | `gold.gold_predictions` | MODIFY | SELECT | SELECT | - | - | SELECT | SELECT | - |
 | `kb.kb_chunks`, `kb.batch_records` | MODIFY | SELECT | SELECT | SELECT | SELECT | - | SELECT | - |
-| `gxp.approval_requests` | - | MODIFY (append-only table) | SELECT | via App | via App | - | SELECT | - |
+| `gxp.approval_requests` | - | - (reads nothing, writes nothing) | MODIFY (append-only table) | via App | via App | - | SELECT | - |
 | `gxp.approval_decisions` | - | - | MODIFY (append-only table) | via App | via App | - | SELECT | - |
 | `ml.*` models | owner via deploy SP | EXECUTE | - | - | - | EXECUTE | - | EXECUTE |
 | `monitoring.*` | MODIFY | - | - | - | - | SELECT | SELECT | SELECT |
 
-A design change from the prototype is visible here. Unity Catalog has no INSERT-only privilege: MODIFY covers insert, update and delete. So "agent gets INSERT only on the request table" (`docs/runbook-b2.md`) cannot be expressed as a grant on one shared table. ADR 0009 splits the queue into two append-only tables, `approval_requests` (written by the agent path) and `approval_decisions` (written by the App), with the current status in the view `approval_status_v`. In the prototype both actors share one workspace identity, so the split is by table property and code, not by principal; separate service principals are the target.
+Design as built. Unity Catalog has no INSERT-only privilege: MODIFY covers insert, update and delete. So an "INSERT only" grant cannot be expressed. ADR 0009 therefore splits the queue into two append-only tables and gives the writing role to the App only. The agent endpoint writes nothing: it returns a prepared request, and a human presses "Request QA approval" in the App, which then writes the `approval_requests` row with `requested_by` taken from the proxy header. The App also writes `approval_decisions`. The current status is in the view `approval_status_v`. Append-only is enforced by the Delta table property and by the absence of UPDATE or DELETE code, not by the grant (ADR 0009).
 
-The prototype checks the signed-in user against the `approvers` allow-list table, in the App code and again inside the INSERT (ADR 0009). The target is to sync that list from the IdP group `brc-qa-approvers`. Gaps: an INSERT-only allow-list cannot revoke anyone, so `valid_from`/`valid_to` or a revocation table is needed, with an audit trail of allow-list changes and a periodic access review.
+What is demonstrated and what is not. On Free Edition there is one human user and the serving endpoint runs as an automatic identity that cannot be named in a GRANT. So the agent's lack of write access is by design (the code never writes), not by grant. Separate service principals for agent and App are the target, not built. Legacy rows from before the fix, which have no human requester, are voided by an appended row and cannot be decided; nothing is deleted.
+
+The prototype checks the signed-in user against the `approvers` allow-list table, in the App code and again inside the INSERT (ADR 0009). The target is to sync that list from the IdP group `brc-qa-approvers`. Revocation is an UPDATE of `valid_to` on `approvers` by an admin; the check runs at the moment of each decision. `approvers` is not append-only, so its changes are visible only in Delta history and the change data feed. Gaps: no IdP sync, no review of allow-list changes yet (periodic access review, section 3b).
 
 ## 3a. Time stamps
 Decision times come from `current_timestamp()` on the server, not from the client. State UTC storage, local display with offset, and the clock source in the validation pack. Session time-zone behaviour on the target warehouse: **to verify**.
 
 ## 3b. Audit-trail review (design)
-Annex 11 clause 9 expects reviewable audit trails. Proposed review, owned by QA: monthly, check for duplicate decisions per request, decisions by users not on the allow-list, `SET TBLPROPERTIES` events in `DESCRIBE HISTORY`, and changes to `approvers`. Not yet an SOP.
+Annex 11 clause 9 expects reviewable audit trails. Proposed review, owned by QA: monthly, check for duplicate decisions per request, decisions by users not on the allow-list, `SET TBLPROPERTIES` events in `DESCRIBE HISTORY`, changes to `approvers`, decision rows with no `seq` after the chain was introduced, and `scripts/verify_decision_chain.py` run against a chain head recorded outside the workspace (a ticket or the QMS). Without that recorded head, an owner who rewrites the table and recomputes the hashes is not caught. Not yet an SOP.
 
 ## 4. Retention
 Proposed defaults. The client's records retention schedule overrides them. EU GMP Chapter 4 retention rules for batch documentation are the reference for GxP classes (exact periods to verify against the client's SOP).
@@ -103,7 +105,7 @@ A contract is a schema plus rules plus an owner. Breaking changes need a version
 | C3 | model to `gold_predictions` to agent tool | tablet_id, instrument, assay_pred, assay_ref, t2, q, t2_flag_95, q_flag_95, t2_flag_99, q_flag_99, drift_flag_99, model_name, model_version, scored_at | flags computed with limits from the same model version (today the limits come from `drift_monitor.json` in the volume, which is not tied to the version: gap); assay_ref is present only for the demo test split; `get_soft_sensor_readings` relies on `drift_flag_99`, `t2`, `q` and `instrument` | ML engineer |
 | C4 | document build to `kb_chunks` | chunk_id, doc_id, doc_type, version, status, effective_from, effective_to, section, title, text | for SOPs: version, status, effective_from not null; exactly one `current` version per doc_id and section at any date; change data feed on (ADR 0005) | QA document owner (metadata), data engineer (pipeline) |
 | C5 | MES export to `batch_records` | batch_id (`B26-NNNN` pattern in the demo), record_json | batch_id unique; JSON carries equipment, materials, in-process controls including soft sensor tablet ids | data engineer |
-| C6 | agent to request table | request_id, batch_id, status = PENDING, draft_json, submitted_by, submitted_at | status is always PENDING; draft_json validates against the draft schema in `TOOL_SPECS` | principal AI engineer |
-| C7 | App to `approval_decisions` | request_id, decision (accepted or rejected as a working draft), approver, reason, time | reason not empty; approver from SSO and on the `approvers` allow-list; one decision per request (the race is disclosed in ADR 0009; run the duplicate query as an owned, periodic control) | QA system owner |
+| C6 | agent to App to `approval_requests` | request_id, batch_id, draft_json, requested_by, submitted_by, submitted_at | the agent only prepares the row; the App writes it after a human presses "Request QA approval"; `requested_by` is a human identity from the proxy header (a request without one cannot be decided); status is derived (no decision row = PENDING), never stored; draft_json validates against the draft schema in `TOOL_SPECS`; one row per `request_id` (a duplicate-row check belongs in the periodic review) | principal AI engineer |
+| C7 | App to `approval_decisions` | request_id, decision (accepted or rejected as a working draft), approver, reason, meaning text, draft SHA-256, `seq`, `prev_hash`, `row_hash`, time | reason not empty; approver from SSO and on the `approvers` allow-list; one decision per request; the row joins a hash chain (`seq`, `prev_hash`, `row_hash`); the chain detects edits only if its head is recorded outside the workspace (ADR 0009); run the duplicate query as an owned, periodic control | QA system owner |
 
 C4 deserves the most attention. ADR 0005 says it plainly: the version filter is only as good as the metadata. A wrong `status` is a wrong answer.
