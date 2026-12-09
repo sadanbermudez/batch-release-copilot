@@ -121,3 +121,25 @@ resources:
               - /Volumes/workspace/brc/raw/brc-0.2.1-py3-none-any.whl
               - mlflow==3.18.1
               - openai
+    b2_register:
+      name: b2-register-agent
+      tasks:
+        - task_key: register
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/06_register_agent.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              endpoint: databricks-qwen3-next-80b-a3b-instruct
+              alias: champion
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.2.1-py3-none-any.whl
+              - mlflow==3.18.1
+              - openai
+              - httpx
+              - databricks-sdk

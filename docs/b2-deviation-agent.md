@@ -121,7 +121,8 @@ Note: the red-team scorer was changed after run 1 (fixed false positives). That 
 
 ## Deploy
 - Registered in Unity Catalog as `workspace.brc.deviation_agent`, version 1, alias `champion` (logged with `scripts/log_register_agent.py`: models-from-code, resources declared for the endpoint, index, warehouse and tables).
-__DEPLOY__
+- Serving endpoint `brc-deviation-agent` (CPU Small, scale to zero) serves champion version 4. It reached READY. One live call (batch B26-0128) returned a valid investigation in 33 s, 53k input and 2.9k output tokens, approval state NOT_SUBMITTED (the draft step ran, submit did not in that call). Versions 1 to 3 failed or were replaced: v1 and v2 were logged from Windows and the container could not load the absolute Windows path; v3 lacked the `httpx` dependency. The fix was logging from a Linux serverless job (`databricks/06_register_agent.py`, bundle job `b2-register-agent`) with `httpx` pinned. `databricks.agents.deploy` was not tried; the plain serving endpoint (`scripts/deploy_endpoint.py`) was used instead.
+- Databricks App `brc-deviation-console` (Streamlit): deployed, HTTP 200 with a bearer token, unauthenticated requests redirect to login. It is stopped to save quota. `AGENT_ENDPOINT` is set to the serving endpoint in `app/app.yaml` and the App service principal has CAN_QUERY; the Investigate tab was not re-tested against the endpoint after that change.
 - Bundle jobs (`databricks.yml`): `b2-build-kb` (tables, contracts, index; ran, success) and `b2-eval` (deterministic eval inside Databricks).
 
 ## Review fixes (architecture review, branch b8-architecture)

@@ -1,5 +1,7 @@
 # ADR 0004: Human approval gate
 
+Note 2026-12-09: the single `approval_queue` table described below was replaced by append-only `approval_requests` and `approval_decisions` with an approver allow-list. See ADR 0009.
+
 Status: accepted, 2026-12-09
 
 ## Context

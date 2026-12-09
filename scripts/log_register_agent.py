@@ -28,12 +28,13 @@ mlflow.set_tracking_uri("databricks")
 mlflow.set_registry_uri("databricks-uc")
 mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
 os.environ["BRC_LLM_ENDPOINT"] = a.endpoint
+os.chdir(ROOT / "src" / "brc" / "agent")  # so the model stores a relative path
 with mlflow.start_run(run_name="log-agent"):
     mlflow.log_params({"llm_endpoint": a.endpoint, "prompt_version": "sys-v4"})
     info = mlflow.pyfunc.log_model(
-        name="agent", python_model=str(ROOT / "src" / "brc" / "agent" / "responses_agent.py"),
+        name="agent", python_model="responses_agent.py",  # bare file name: an absolute Windows path breaks loading in serving
         code_paths=[str(ROOT / "src" / "brc")],
-        pip_requirements=["mlflow==3.18.1", "openai", "databricks-sdk", "numpy", "pandas", "scipy", "scikit-learn"],
+        pip_requirements=["mlflow==3.18.1", "openai", "httpx", "databricks-sdk", "numpy", "pandas", "scipy", "scikit-learn"],
         input_example={"input": [{"role": "user", "content": "Batch B26-0128: NIR assay alarm on Line 1."}]},
         resources=[DatabricksServingEndpoint(a.endpoint), DatabricksVectorSearchIndex("workspace.brc.kb_chunks_index"),
                    DatabricksSQLWarehouse("<warehouse-id>"), DatabricksTable("workspace.brc.batch_records"),

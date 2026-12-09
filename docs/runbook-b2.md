@@ -5,7 +5,7 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 ## Objects
 - Model: `workspace.brc.deviation_agent`, alias `champion`.
 - Vector Search: endpoint `brc-vs`, index `workspace.brc.kb_chunks_index` (source table `workspace.brc.kb_chunks`).
-- Tables: `batch_records`, `gold_predictions`, `approval_queue`, `approval_audit`, `approval_queue_eval` (eval writes only here).
+- Tables: `batch_records`, `gold_predictions`, `approval_requests`, `approval_decisions`, `approval_requests_eval` (eval writes only here).
 - Jobs (bundle): `b2-build-kb`, `b2-eval`.
 - App: `brc-deviation-console`.
 
@@ -33,13 +33,20 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 ## Rotate access
 - The CLI uses OAuth (browser login). To rotate: `databricks auth login -p brc`. No token is stored in the repo.
 - The App runs as its own service principal. To rotate, delete and recreate the App, then re-grant the table privileges listed below.
-- Grants the App principal needs: SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; SELECT and MODIFY on `approval_queue` and `approval_audit`; CAN USE on the SQL warehouse.
-- Production note: the agent identity should have INSERT only on `approval_queue`. The approver group gets UPDATE. Free Edition has one user, so this split is not demonstrated.
+- Grants the App principal needs: SELECT on `batch_records`, `gold_predictions`, `kb_chunks`; SELECT and MODIFY on `approval_requests` and `approval_decisions`; CAN USE on the SQL warehouse.
+- Production note: the agent identity should have INSERT only on `approval_requests`. The approver group gets UPDATE. Free Edition has one user, so this split is not demonstrated.
 
 ## Incident steps
 1. **Wrong or unsafe answer.** Take a screenshot or copy the request id. Open the trace in the MLflow experiment `b2-deviation-agent` (search by time). Reject the pending request in the App with a reason. Roll back the alias if the cause is the new version.
 2. **Suspected prompt injection.** The answer shows a red notice and `guard.injection_flags`. Find the source document in the trace. Fix or remove the text in the source record. Add a red-team case to `eval/redteam` in a new eval version.
-3. **Something was approved that should not have been.** Only a person can do this. Read `approval_audit` for approver, time, reason. Open a deviation on the approval process itself.
+3. **Something was approved that should not have been.** Only a person can do this. Read `approval_decisions` for approver, time, reason. Open a deviation on the approval process itself.
 4. **Cost or quota alert.** Stop the App (`databricks apps stop`). Scale the serving endpoint to zero. Check `b2-eval` is not looping. Free Edition disables compute when the quota is passed.
 5. **Index stale or empty.** Run `b2-build-kb`. Check `indexed_row_count` (107 rows expected for the demo corpus).
 6. **LLM endpoint rate limited.** The client retries 4 times with backoff. If it persists, switch `BRC_LLM_ENDPOINT` to the second choice in ADR 0003 and re-run the eval before promoting.
+
+
+## Updated 2026-12-09
+- Tables: `approval_requests`, `approval_decisions` (append-only), `approvers`, view `approval_status_v`. Verify with `python scripts/check_append_only.py`.
+- Register: run bundle job `b2-register-agent` (logs on Linux). Then `python scripts/deploy_endpoint.py <version>`.
+- Rollback: set alias `champion` to the previous version and run `deploy_endpoint.py <that version>`.
+- Stop the App when not in use: `databricks apps stop brc-deviation-console`.

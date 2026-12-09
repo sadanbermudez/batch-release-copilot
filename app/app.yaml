@@ -5,4 +5,4 @@ env:
   - name: BRC_LLM_ENDPOINT
     value: "databricks-gpt-oss-120b"
   - name: AGENT_ENDPOINT
-    value: ""
+    value: "brc-deviation-agent"
