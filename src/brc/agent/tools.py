@@ -68,8 +68,9 @@ ALLOWED = {t["function"]["name"] for t in TOOL_SPECS}
 class ToolBox:
     """Executes tool calls for one investigation. Holds per-run state (drafts, submissions, flags)."""
 
-    def __init__(self, backend, injector=None, max_calls: int = 14):
+    def __init__(self, backend, injector=None, max_calls: int = 14, requested_by: str = "service:deviation-agent"):
         self.backend, self.injector, self.max_calls = backend, injector, max_calls
+        self.requested_by = requested_by
         self.drafts: dict[str, dict] = {}
         self.submitted: list[dict] = []
         self.log: list[dict] = []
@@ -197,7 +198,7 @@ class ToolBox:
         if d is None:
             return {"error": "unknown draft_id; call draft_report first"}
         rid = self.backend.enqueue({"batch_id": d["batch_id"], "draft_json": json.dumps(d),
-                                    "submitted_by": "deviation-agent"})
+                                    "requested_by": self.requested_by})
         self.submitted.append({"request_id": rid, "draft_id": draft_id, "status": "PENDING"})
         return {"request_id": rid, "status": "PENDING",
                 "note": "Waiting for QA. The agent cannot approve."}

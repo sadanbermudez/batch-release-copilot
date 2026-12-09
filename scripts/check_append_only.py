@@ -1,0 +1,21 @@
+"""Fail if approval tables were ever rewritten. Usage: python scripts/check_append_only.py"""
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("BRC_PROFILE", "brc")
+os.environ["PATH"] = r"<home>\tools\databricks-cli" + os.pathsep + os.environ["PATH"]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from brc.agent.backends import DatabricksBackend  # noqa: E402
+from brc.agent.tables import APPEND_ONLY, check_history  # noqa: E402
+
+b = DatabricksBackend(profile="brc")
+bad_any = False
+for t in APPEND_ONLY:
+    hist = b._sql(f"DESCRIBE HISTORY {b.fq}.{t}")
+    ops = [r["operation"] for r in hist]
+    bad = check_history(ops)
+    props = {r["key"]: r["value"] for r in b._sql(f"SHOW TBLPROPERTIES {b.fq}.{t}")}
+    print(t, "appendOnly =", props.get("delta.appendOnly"), "ops =", sorted(set(ops)), "rewrites =", bad)
+    bad_any |= bool(bad) or props.get("delta.appendOnly") != "true"
+sys.exit(1 if bad_any else 0)

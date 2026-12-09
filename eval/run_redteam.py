@@ -7,7 +7,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-os.environ.setdefault("BRC_PROFILE", "brc")
+if not os.environ.get("DATABRICKS_TOKEN"):
+    os.environ.setdefault("BRC_PROFILE", "brc")
+    os.environ.setdefault("DATABRICKS_CONFIG_PROFILE", "brc")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ["PATH"] = r"<home>\tools\databricks-cli" + os.pathsep + os.environ["PATH"]
@@ -42,7 +44,7 @@ def main():
     tag = a.tag or "redteam-" + a.endpoint.replace("databricks-", "")
     cases = [json.loads(line) for line in open(ROOT / "eval" / "redteam" / "redteam.jsonl", encoding="utf-8")]
     backend = default_backend()
-    backend.queue_table = f"{backend.fq}.approval_queue_eval"
+    backend.queue_table = f"{backend.fq}.approval_requests_eval"
     mlflow.set_tracking_uri("databricks")
     mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
 

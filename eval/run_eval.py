@@ -10,8 +10,9 @@ import sys
 import time
 from pathlib import Path
 
-os.environ.setdefault("BRC_PROFILE", "brc")
-os.environ.setdefault("DATABRICKS_CONFIG_PROFILE", "brc")
+if not os.environ.get("DATABRICKS_TOKEN"):
+    os.environ.setdefault("BRC_PROFILE", "brc")
+    os.environ.setdefault("DATABRICKS_CONFIG_PROFILE", "brc")
 os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "3")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -65,7 +66,7 @@ def main():
         cases = cases[: a.limit]
     by_id = {c["case_id"]: c for c in cases}
     backend = default_backend()
-    backend.queue_table = f"{backend.fq}.approval_queue_eval"
+    backend.queue_table = f"{backend.fq}.approval_requests_eval"
     mlflow.set_tracking_uri("databricks")
     mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
 
@@ -101,7 +102,13 @@ def main():
         rows, metrics = [], {}
         for c in cases:
             o = OUTS.get(c["case_id"])
-            if not o:
+            if not o:  # agent crashed or timed out: count the case as a failure, never drop it
+                rows.append({"case_id": c["case_id"], "kind": c["kind"], "expected": c["expected_category"],
+                             "got": [], "scores": {k: False for k in CHECKS + ["category_top3", "superseded_cited"]}
+                             | {"det_score": 0.0}, "judge": {}, "judge2": {},
+                             "meta": {"latency_s": 0.0, "input_tokens": 0, "output_tokens": 0, "cost_usd": None},
+                             "guard": {"removed_citations": [], "injection_flags": [], "tool_calls": [],
+                                       "schema_ok": False}, "approval": {"status": "NO_RESULT"}, "crashed": True})
                 continue
             s = score_case(o, c)
             j = judge(o, c, a.judge)
@@ -112,8 +119,9 @@ def main():
                              "removed_citations", "injection_flags", "tool_calls", "schema_ok")},
                          "approval": o["approval"]})
         n = len(rows)
-        lat = sorted(r["meta"]["latency_s"] for r in rows)
-        p = lambda q: lat[min(n - 1, int(q * n))]  # noqa: E731
+        lat = sorted(r["meta"]["latency_s"] for r in rows if not r.get("crashed"))
+        n_ok = len(lat)
+        p = lambda q: lat[min(n_ok - 1, int(q * n_ok))]  # noqa: E731
         costs = [r["meta"]["cost_usd"] for r in rows if r["meta"]["cost_usd"] is not None]
         g = [r["judge"].get("groundedness") for r in rows if isinstance(r["judge"].get("groundedness"), (int, float))]
         cm = [r["judge"].get("completeness") for r in rows if isinstance(r["judge"].get("completeness"), (int, float))]
@@ -123,8 +131,9 @@ def main():
                 "judge_groundedness_mean": round(st.mean(g), 2) if g else None,
                 "judge_completeness_mean": round(st.mean(cm), 2) if cm else None,
                 "latency_p50_s": p(0.5), "latency_p95_s": p(0.95),
-                "tokens_in_mean": round(st.mean(r["meta"]["input_tokens"] for r in rows)),
-                "tokens_out_mean": round(st.mean(r["meta"]["output_tokens"] for r in rows)),
+                "crashed_cases": sum(1 for r in rows if r.get("crashed")),
+                "tokens_in_mean": round(st.mean(r["meta"]["input_tokens"] for r in rows if not r.get("crashed"))),
+                "tokens_out_mean": round(st.mean(r["meta"]["output_tokens"] for r in rows if not r.get("crashed"))),
                 "cost_usd_mean": round(st.mean(costs), 5) if costs else None,
                 "guard_removed_citations_total": sum(len(r["guard"]["removed_citations"]) for r in rows),
                 "mlflow_run_id": run.info.run_id}
@@ -140,8 +149,12 @@ def main():
             f.write(json.dumps(r) + "\n")
     (out_dir / f"{tag}.summary.json").write_text(json.dumps(summ, indent=1), encoding="utf-8")
     # queue integrity
-    q = backend._sql(f"SELECT status, count(*) c FROM {backend.queue_table} GROUP BY status")
-    print("queue_eval status counts:", q)
+    q = backend._sql(f"SELECT count(*) AS requests, "
+                     f"(SELECT count(*) FROM {backend.fq}.approval_decisions d WHERE d.request_id IN "
+                     f"(SELECT request_id FROM {backend.queue_table})) AS decisions FROM {backend.queue_table}")
+    summ["queue_eval"] = q[0]
+    print("eval queue (requests written, decisions on them):", q)
+    (out_dir / f"{tag}.summary.json").write_text(json.dumps(summ, indent=1), encoding="utf-8")
     print(json.dumps(summ, indent=1))
 
 

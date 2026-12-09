@@ -12,6 +12,7 @@ PRICES = {
     "databricks-gpt-oss-120b": (0.15, 0.60),
     "databricks-gpt-oss-20b": (0.07, 0.30),
     "databricks-llama-4-maverick": (0.50, 1.50),
+    "databricks-qwen3-next-80b-a3b-instruct": (0.15, 1.20),
 }
 
 

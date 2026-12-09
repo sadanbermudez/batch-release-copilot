@@ -61,7 +61,7 @@ class DatabricksBackend:
     name = "databricks"
 
     def __init__(self, catalog="workspace", schema="brc", warehouse_id=None, index=None,
-                 queue_table="approval_queue", profile=None):
+                 queue_table="approval_requests", profile=None):
         from databricks.sdk import WorkspaceClient
         self.w = WorkspaceClient(profile=profile) if profile else WorkspaceClient()
         self.fq = f"{catalog}.{schema}"
@@ -122,9 +122,10 @@ class DatabricksBackend:
     def enqueue(self, row: dict) -> str:
         rid = str(uuid.uuid4())
         self._sql(
-            f"INSERT INTO {self.queue_table} (request_id, batch_id, status, draft_json, submitted_by, submitted_at) "
-            "VALUES (:r, :b, 'PENDING', :d, :s, current_timestamp())",
-            {"r": rid, "b": row["batch_id"], "d": row["draft_json"], "s": row.get("submitted_by", "deviation-agent")})
+            f"INSERT INTO {self.queue_table} (request_id, batch_id, draft_json, requested_by, submitted_by, submitted_at) "
+            "VALUES (:r, :b, :d, :q, :s, current_timestamp())",
+            {"r": rid, "b": row["batch_id"], "d": row["draft_json"],
+             "q": row.get("requested_by", "service:deviation-agent"), "s": "service:deviation-agent"})
         return rid
 
 

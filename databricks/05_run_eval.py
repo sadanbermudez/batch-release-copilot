@@ -33,7 +33,7 @@ spark = SparkSession.builder.getOrCreate()
 cases = [json.loads(x) for x in open(f"/Volumes/{a.catalog}/{a.schema}/raw/eval/cases.jsonl")]
 if a.limit:
     cases = cases[: a.limit]
-backend = DatabricksBackend(a.catalog, a.schema, queue_table="approval_queue_eval")
+backend = DatabricksBackend(a.catalog, a.schema, queue_table="approval_requests_eval")
 
 
 def run(c):

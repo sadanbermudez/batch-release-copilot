@@ -1,21 +1,26 @@
 # Databricks notebook source
 """Build the B2 knowledge base: chunk table, batch records, approval tables, Vector Search index.
 
-Reads the synthetic corpus from the UC volume, writes
-  kb_chunks (Delta, change data feed on), batch_records, approval_queue, approval_audit
+Reads the synthetic corpus from the UC volume and writes
+  kb_chunks (change data feed on), batch_records           : overwritten, but only if the live schema equals the contract
+  approval_requests, approval_decisions                      : append-only (delta.appendOnly), change data feed on
+  approval_requests_eval, approvers, view approval_status_v
 and creates a Delta Sync Vector Search index with managed embeddings (databricks-gte-large-en).
+Schemas are explicit (brc.agent.tables). A table that differs from its contract makes the job fail.
 """
 
 
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "brc-vs")
+dbutils.widgets.text("approver_email", "<email>")
 
 
 class a:  # noqa: N801
     catalog = dbutils.widgets.get("catalog")
     schema = dbutils.widgets.get("schema")
     endpoint = dbutils.widgets.get("endpoint")
+    approver = dbutils.widgets.get("approver_email").strip().lower()
 
 
 import json
@@ -23,31 +28,58 @@ import time
 
 from pyspark.sql import SparkSession
 
-from brc.agent import corpus
+from brc.agent import corpus, tables
 
 spark = SparkSession.builder.getOrCreate()
 fq = lambda t: f"{a.catalog}.{a.schema}.{t}"  # noqa: E731
 root = f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
 
+
+def ensure(name):
+    """Create the table from its contract if missing; otherwise fail unless the schema matches exactly."""
+    props = []
+    if name in tables.APPEND_ONLY:
+        props.append("delta.appendOnly = true")
+    if name in tables.APPEND_ONLY or name == "kb_chunks":
+        props.append("delta.enableChangeDataFeed = true")
+    tp = f" TBLPROPERTIES ({', '.join(props)})" if props else ""
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {fq(name)} {tables.ddl(name)}{tp}")
+    rows = spark.sql(f"DESCRIBE TABLE {fq(name)}").collect()
+    actual = []
+    for r in rows:
+        if r.col_name.startswith("#") or not r.col_name:
+            break
+        actual.append((r.col_name, r.data_type))
+    tables.check_schema(name, actual)
+
+
+for t in tables.CONTRACTS:
+    ensure(t)
+
 chunks = corpus.load_chunks(root)
-spark.createDataFrame(chunks).write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(fq("kb_chunks"))
-spark.sql(f"ALTER TABLE {fq('kb_chunks')} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
+cols = [c for c, _ in tables.KB_CHUNKS]
+spark.createDataFrame([{c: ch.get(c) for c in cols} for ch in chunks], schema=", ".join(
+    f"{c} {t}" for c, t in tables.KB_CHUNKS)).select(*cols).write.insertInto(fq("kb_chunks"), overwrite=True)
 
 batches = corpus.load_batches(root)
 rows = [(k, json.dumps(v)) for k, v in batches.items()]
-spark.createDataFrame(rows, "batch_id string, record_json string").write.mode("overwrite").option(
-    "overwriteSchema", "true").saveAsTable(fq("batch_records"))
+spark.createDataFrame(rows, "batch_id string, record_json string").select("batch_id", "record_json").write.insertInto(
+    fq("batch_records"), overwrite=True)
 
-for t in ("approval_queue", "approval_audit"):
-    pass
-spark.sql(f"""CREATE TABLE IF NOT EXISTS {fq('approval_queue')} (
-  request_id STRING, batch_id STRING, status STRING, draft_json STRING, submitted_by STRING,
-  submitted_at TIMESTAMP, decided_by STRING, decided_at TIMESTAMP, decision_reason STRING)""")
-spark.sql(f"""CREATE TABLE IF NOT EXISTS {fq('approval_queue_eval')} (
-  request_id STRING, batch_id STRING, status STRING, draft_json STRING, submitted_by STRING,
-  submitted_at TIMESTAMP, decided_by STRING, decided_at TIMESTAMP, decision_reason STRING)""")
-spark.sql(f"""CREATE TABLE IF NOT EXISTS {fq('approval_audit')} (
-  audit_id STRING, request_id STRING, action STRING, approver STRING, reason STRING, acted_at TIMESTAMP)""")
+if spark.table(fq("approvers")).count() == 0:
+    spark.sql(f"INSERT INTO {fq('approvers')} VALUES ('{a.approver}', current_timestamp(), 'build_kb job')")
+
+spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
+SELECT r.request_id, r.batch_id, r.draft_json, r.requested_by, r.submitted_by, r.submitted_at,
+       COALESCE(d.decision, 'PENDING') AS status, d.approver, d.reason, d.decided_at
+FROM {fq('approval_requests')} r LEFT JOIN {fq('approval_decisions')} d ON d.request_id = r.request_id""")
+
+# append-only proof: nothing in the history of these tables rewrites rows
+for t in tables.APPEND_ONLY:
+    ops = [r.operation for r in spark.sql(f"DESCRIBE HISTORY {fq(t)}").collect()]
+    bad = tables.check_history(ops)
+    print(t, "history ops:", sorted(set(ops)), "rewrites:", bad)
+    assert not bad, f"{t} was rewritten: {bad}"
 print("chunks", len(chunks), "batches", len(batches))
 
 from databricks.vector_search.client import VectorSearchClient
