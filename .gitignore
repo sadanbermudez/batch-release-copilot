@@ -15,3 +15,9 @@ dist/
 build/
 mlflow.db
 *.db
+
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.venv-lab/
