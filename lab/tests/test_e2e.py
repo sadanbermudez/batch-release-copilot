@@ -112,3 +112,13 @@ def test_sila_servers_enforce_limits_independently(bench):
     with pytest.raises(DefinedExecutionError):
         bench.execute_transfers([{"source": "WR", "well": "A1", "volume_ul": 500}])
     assert bench.status()["handler"]["state"] == "idle"
+
+
+def test_malformed_text_tool_call_is_nudged_not_treated_as_final(svc):
+    steps = [("get_status", {}),
+             '<function=plan_assay>{"samples": []}</function>',          # text, not a real call
+             ("get_status", {}),
+             "done"]
+    out = run(svc, ScriptedLLM(steps))
+    assert out.state == "done" and out.final == "done"
+    assert [t["tool"] for t in out.trace] == ["get_status", "_malformed_tool_call_nudge", "get_status"]

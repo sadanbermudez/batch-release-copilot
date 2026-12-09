@@ -25,7 +25,7 @@ class DatabricksLLM:
     def chat(self, messages, tools):
         self.calls += 1
         r = self.client.chat.completions.create(model=self.model, messages=messages, tools=tools,
-                                                temperature=self.temperature, max_tokens=1500)
+                                                temperature=self.temperature, max_tokens=1500, timeout=60)
         m = r.choices[0].message
         return {"content": m.content or "",
                 "tool_calls": [{"id": t.id, "name": t.function.name, "arguments": t.function.arguments}
