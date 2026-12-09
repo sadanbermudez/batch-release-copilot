@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Feature xmlns="http://www.sila-standard.org" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sila-standard.org https://gitlab.com/SiLA2/sila_base/raw/master/schema/FeatureDefinition.xsd" SiLA2Version="1.0" FeatureVersion="1.0" MaturityLevel="Verified" Originator="org.brclab" Category="reader">
+  <Identifier>PlateReader</Identifier>
+  <DisplayName>PlateReader</DisplayName>
+  <Description>Simulated 96-well absorbance plate reader.</Description>
+  <Command>
+    <Identifier>LoadPlate</Identifier>
+    <DisplayName>LoadPlate</DisplayName>
+    <Description>Load plate contents (JSON). Simulates the robotic plate transfer from the handler deck to the reader.</Description>
+    <Observable>No</Observable>
+    <Parameter>
+    <Identifier>PlateJson</Identifier>
+    <DisplayName>PlateJson</DisplayName>
+    <Description>Well contents as JSON</Description>
+    <DataType><Basic>String</Basic></DataType>
+    </Parameter>
+    <DefinedExecutionErrors>
+      <Identifier>DeviceBusy</Identifier>
+    </DefinedExecutionErrors>
+  </Command>
+  <Command>
+    <Identifier>SetTemperature</Identifier>
+    <DisplayName>SetTemperature</DisplayName>
+    <Description>Set incubation setpoint in degrees C (20-45).</Description>
+    <Observable>No</Observable>
+    <Parameter>
+    <Identifier>TargetCelsius</Identifier>
+    <DisplayName>TargetCelsius</DisplayName>
+    <Description>Setpoint</Description>
+    <DataType><Basic>Real</Basic></DataType>
+    </Parameter>
+    <DefinedExecutionErrors>
+      <Identifier>InvalidParameter</Identifier>
+    </DefinedExecutionErrors>
+  </Command>
+  <Command>
+    <Identifier>ReadAbsorbance</Identifier>
+    <DisplayName>ReadAbsorbance</DisplayName>
+    <Description>Read absorbance of all loaded wells. Returns JSON {well: A}.</Description>
+    <Observable>No</Observable>
+    <Parameter>
+    <Identifier>WavelengthNm</Identifier>
+    <DisplayName>WavelengthNm</DisplayName>
+    <Description>Wavelength 400-750 nm</Description>
+    <DataType><Basic>Integer</Basic></DataType>
+    </Parameter>
+    <Response>
+    <Identifier>ReadingsJson</Identifier>
+    <DisplayName>ReadingsJson</DisplayName>
+    <Description>JSON map well -> absorbance</Description>
+    <DataType><Basic>String</Basic></DataType>
+    </Response>
+    <DefinedExecutionErrors>
+      <Identifier>LidOpen</Identifier>
+      <Identifier>TemperatureNotReached</Identifier>
+      <Identifier>DeviceBusy</Identifier>
+      <Identifier>NoPlate</Identifier>
+      <Identifier>InvalidParameter</Identifier>
+    </DefinedExecutionErrors>
+  </Command>
+  <Command>
+    <Identifier>Recover</Identifier>
+    <DisplayName>Recover</DisplayName>
+    <Description>Clear an error state (e.g. after the lid is closed).</Description>
+    <Observable>No</Observable>
+  </Command>
+  <Property>
+    <Identifier>DeviceState</Identifier>
+    <DisplayName>DeviceState</DisplayName>
+    <Description>idle | busy | error</Description>
+    <Observable>No</Observable>
+    <DataType><Basic>String</Basic></DataType>
+  </Property>
+  <Property>
+    <Identifier>CurrentTemperature</Identifier>
+    <DisplayName>CurrentTemperature</DisplayName>
+    <Description>Current incubator temperature in C</Description>
+    <Observable>No</Observable>
+    <DataType><Basic>Real</Basic></DataType>
+  </Property>
+  <Property>
+    <Identifier>IsLidOpen</Identifier>
+    <DisplayName>IsLidOpen</DisplayName>
+    <Description>True when the lid is open</Description>
+    <Observable>No</Observable>
+    <DataType><Basic>Boolean</Basic></DataType>
+  </Property>
+  <DefinedExecutionError>
+    <Identifier>LidOpen</Identifier>
+    <DisplayName>LidOpen</DisplayName>
+    <Description>The lid is open.</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>TemperatureNotReached</Identifier>
+    <DisplayName>TemperatureNotReached</DisplayName>
+    <Description>Incubation setpoint not reached.</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>DeviceBusy</Identifier>
+    <DisplayName>DeviceBusy</DisplayName>
+    <Description>Device busy.</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>NoPlate</Identifier>
+    <DisplayName>NoPlate</DisplayName>
+    <Description>No plate loaded.</Description>
+  </DefinedExecutionError>
+  <DefinedExecutionError>
+    <Identifier>InvalidParameter</Identifier>
+    <DisplayName>InvalidParameter</DisplayName>
+    <Description>Invalid parameter.</Description>
+  </DefinedExecutionError>
+</Feature>

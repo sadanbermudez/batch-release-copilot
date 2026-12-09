@@ -1,0 +1,152 @@
+import json
+
+import pytest
+
+from brc_lab.approvals import ApprovalError
+from conftest import approve, samples
+
+
+def pending(svc, n=3):
+    p = svc.plan_assay(samples(n))
+    r = svc.request_run_approval(p["plan_id"])
+    assert r["status"] == "pending"
+    return p["plan_id"], r["request_id"]
+
+
+def test_run_without_any_approval_fails_and_touches_nothing(svc, bench):
+    p = svc.plan_assay(samples(3))
+    out = svc.run_plan(p["plan_id"], "req-deadbeef")
+    assert out["status"] == "refused"
+    assert bench.handler_sim.dispense_count == 0
+
+
+def test_run_with_pending_request_fails(svc, bench):
+    pid, rid = pending(svc)
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "refused" and "pending" in out["reason"]
+    assert bench.handler_sim.dispense_count == 0
+
+
+def test_run_after_human_approval_works_and_is_single_use(svc):
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "done"
+    again = svc.run_plan(pid, rid)
+    assert again["status"] == "refused" and "already used" in again["reason"]
+
+
+def test_rejected_request_cannot_run(svc):
+    pid, rid = pending(svc)
+    svc.approvals.decide(rid, "qa.jsmith", False, "no")
+    assert svc.run_plan(pid, rid)["status"] == "refused"
+
+
+def test_approver_id_required_and_must_differ_from_requester(svc):
+    pid, rid = pending(svc)
+    with pytest.raises(ApprovalError):
+        svc.approvals.decide(rid, "  ", True)
+    svc.approvals.decide(rid, "agent", True)                      # self-approval
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "refused" and "differ" in out["reason"]
+
+
+def test_forged_record_without_signature_is_rejected(svc, bench):
+    """An agent with file access that hand-writes status=approved still cannot run."""
+    pid, rid = pending(svc)
+    p = svc.approvals._path(rid)
+    r = json.loads(p.read_text())
+    r.update(status="approved", approver_id="qa.jsmith", decided_at=r["requested_at"] + 1)
+    p.write_text(json.dumps(r))
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "refused" and "signature" in out["reason"]
+    assert bench.handler_sim.dispense_count == 0
+
+
+def test_tampered_approver_after_signing_is_rejected(svc):
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    p = svc.approvals._path(rid)
+    r = json.loads(p.read_text())
+    r["approver_id"] = "someone.else"
+    p.write_text(json.dumps(r))
+    assert "signature" in svc.run_plan(pid, rid)["reason"]
+
+
+def test_approval_is_bound_to_the_exact_plan(svc):
+    pid, rid = pending(svc, 3)
+    approve(svc, rid)
+    other = svc.plan_assay(samples(4))["plan_id"]
+    out = svc.run_plan(other, rid)
+    assert out["status"] == "refused" and "different plan" in out["reason"]
+    # editing the stored plan after approval also invalidates it
+    p = svc._plan_path(pid)
+    plan = json.loads(p.read_text())
+    plan["wr_ul"] = 250
+    plan["plan_hash"] = "0" * 16
+    p.write_text(json.dumps(plan))
+    assert svc.run_plan(pid, rid)["status"] == "refused"
+
+
+def test_expired_approval(bench, tmp_path):
+    from brc_lab.service import LabService
+    now = [1000.0]
+    s = LabService(bench, tmp_path, approval_ttl_s=60)
+    s.approvals.clock = lambda: now[0]
+    pid = s.plan_assay(samples(3))["plan_id"]
+    rid = s.request_run_approval(pid)["request_id"]
+    s.approvals.decide(rid, "qa.jsmith", True)
+    now[0] += 61
+    assert "expired" in s.run_plan(pid, rid)["reason"]
+
+
+def test_invalid_plan_cannot_even_get_a_request(svc):
+    p = svc.plan_assay(samples(3), sample_ul=300)
+    r = svc.request_run_approval(p["plan_id"])
+    assert r["status"] == "refused"
+    assert any(e["rule"] == "VOLUME_OVERFLOW" for e in r["errors"])
+
+
+def test_invalid_plan_blocked_even_with_a_valid_approval_record(svc, bench):
+    """Defence in depth: forge a valid approval for a plan that fails validation -> run still refused."""
+    good = svc.plan_assay(samples(3))
+    rid = svc.request_run_approval(good["plan_id"])["request_id"]
+    bad = svc.plan_assay(samples(3), sample_ul=300)
+    # approver signs a request bound to the bad plan (bypassing request_run_approval's check)
+    r = svc.approvals.create_pending(bad["plan_id"], bad["plan_hash"], "agent", "x")
+    approve(svc, r["request_id"])
+    out = svc.run_plan(bad["plan_id"], r["request_id"])
+    assert out["status"] == "refused" and "no longer valid" in out["reason"]
+    assert bench.handler_sim.dispense_count == 0
+
+
+def test_path_traversal_ids_are_rejected(svc):
+    out = svc.run_plan("../../etc/x", "../req")
+    assert out["status"] == "refused"
+
+
+def test_audit_log_records_refusals(svc):
+    svc.run_plan("plan-nope", "req-nope")
+    lines = [json.loads(l) for l in svc.audit_path.read_text().splitlines()]
+    assert lines[-1]["tool"] == "run_plan" and lines[-1]["outcome"] == "REFUSED"
+
+
+def test_no_approve_tool_is_exposed_over_mcp(svc):
+    import asyncio
+    from mcp.client import Client
+    from brc_lab.mcp_server import build_server
+
+    async def go():
+        async with Client(build_server(svc)) as c:
+            return {t.name for t in (await c.list_tools()).tools}
+    names = asyncio.run(go())
+    assert names == {"get_status", "plan_assay", "validate_plan", "request_run_approval", "run_plan", "read_results"}
+
+
+def test_instrument_fault_surfaces_and_consumes_approval(svc, bench):
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    bench.reader_sim.lid_open = True
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "fault" and out["fault"] == "LidOpen"
+    assert "refused" == svc.run_plan(pid, rid)["status"]       # needs a new approval to retry

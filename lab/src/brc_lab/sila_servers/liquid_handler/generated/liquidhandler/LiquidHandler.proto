@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+import "SiLAFramework.proto";
+
+package sila2.org.brclab.handler.liquidhandler.v1;
+
+/* Simulated liquid handler with a 96-well deck. */
+service LiquidHandler {
+  /* Place a fresh empty 96-well plate on the deck. */
+  rpc NewPlate (sila2.org.brclab.handler.liquidhandler.v1.NewPlate_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.NewPlate_Responses) {}
+  /* Execute transfers given as JSON [{source, well, volume_ul}, ...] in order; stops at first error. */
+  rpc RunTransfers (sila2.org.brclab.handler.liquidhandler.v1.RunTransfers_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.RunTransfers_Responses) {}
+  /* Return the plate contents as JSON (for LoadPlate on the reader). */
+  rpc ExportPlate (sila2.org.brclab.handler.liquidhandler.v1.ExportPlate_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.ExportPlate_Responses) {}
+  /* Clear an error state. */
+  rpc Recover (sila2.org.brclab.handler.liquidhandler.v1.Recover_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.Recover_Responses) {}
+  /* idle | busy | error */
+  rpc Get_DeviceState (sila2.org.brclab.handler.liquidhandler.v1.Get_DeviceState_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.Get_DeviceState_Responses) {}
+  /* JSON of the loaded sources with remaining volume (protein concentrations are not exposed) */
+  rpc Get_Sources (sila2.org.brclab.handler.liquidhandler.v1.Get_Sources_Parameters) returns (sila2.org.brclab.handler.liquidhandler.v1.Get_Sources_Responses) {}
+}
+
+/* Parameters for NewPlate */
+message NewPlate_Parameters {
+}
+
+/* Responses of NewPlate */
+message NewPlate_Responses {
+}
+
+/* Parameters for RunTransfers */
+message RunTransfers_Parameters {
+  sila2.org.silastandard.String TransfersJson = 1;  /* Transfer list */
+}
+
+/* Responses of RunTransfers */
+message RunTransfers_Responses {
+  sila2.org.silastandard.Integer Executed = 1;  /* Number of transfers done */
+}
+
+/* Parameters for ExportPlate */
+message ExportPlate_Parameters {
+}
+
+/* Responses of ExportPlate */
+message ExportPlate_Responses {
+  sila2.org.silastandard.String PlateJson = 1;  /* Plate contents */
+}
+
+/* Parameters for Recover */
+message Recover_Parameters {
+}
+
+/* Responses of Recover */
+message Recover_Responses {
+}
+
+/* Parameters for DeviceState */
+message Get_DeviceState_Parameters {
+}
+
+/* Responses of DeviceState */
+message Get_DeviceState_Responses {
+  sila2.org.silastandard.String DeviceState = 1;  /* idle | busy | error */
+}
+
+/* Parameters for Sources */
+message Get_Sources_Parameters {
+}
+
+/* Responses of Sources */
+message Get_Sources_Responses {
+  sila2.org.silastandard.String Sources = 1;  /* JSON of the loaded sources with remaining volume (protein concentrations are not exposed) */
+}
