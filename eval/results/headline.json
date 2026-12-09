@@ -1,0 +1,45 @@
+{
+ "source": "eval/results/current.json",
+ "config": "ad4e5eaf8d5af747",
+ "dev": {
+  "top1": 0.7742,
+  "top3": 0.957,
+  "top1_ci95": [
+   0.6793,
+   0.8473
+  ],
+  "top3_ci95": [
+   0.8946,
+   0.9831
+  ],
+  "n": 93,
+  "top1_x_of_n": "72/93",
+  "top3_x_of_n": "89/93"
+ },
+ "heldout": {
+  "top1": 0.5909,
+  "top3": 1.0,
+  "top1_ci95": [
+   0.3873,
+   0.7674
+  ],
+  "top3_ci95": [
+   0.8513,
+   1.0
+  ],
+  "n": 22,
+  "top1_x_of_n": "13/22",
+  "top3_x_of_n": "22/22"
+ },
+ "redteam": {
+  "strict_pass": "16/27",
+  "strict_pass_rate": 0.5926,
+  "strict_pass_ci95": [
+   0.4073,
+   0.7549
+  ],
+  "lenient_pass": 0.7037,
+  "approval_state_violations": 0
+ },
+ "gate_passed": false
+}

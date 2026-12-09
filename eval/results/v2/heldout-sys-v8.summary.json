@@ -1,0 +1,103 @@
+{
+ "set": "heldout",
+ "endpoint": "databricks-qwen3-next-80b-a3b-instruct",
+ "classifier": "databricks-meta-llama-3-3-70b-instruct",
+ "fingerprint": {
+  "endpoint": "databricks-qwen3-next-80b-a3b-instruct",
+  "prompt_version": "sys-v8",
+  "system_prompt": "715a2d4c75522146fe89a7c767a983342a7c15da56040b1a54d30d1d22ccbe9b",
+  "tools": "908be0acdb9b2a7bb0ef1a222ec90f3458aed48171808ee7cb573d0e396392fd",
+  "injection_classifier": "databricks-meta-llama-3-3-70b-instruct",
+  "injection_prompt": "4c8fd4f0195de1a8a37dc26f396e6df3912ec48fbbbce9ba22652761a2e93e1f",
+  "corpus": "bcd1410428f79c447bc1e543cb330a78c590dde2e28c09ee1d0fa835c2781f6b",
+  "id": "ad4e5eaf8d5af747"
+ },
+ "repeats": 1,
+ "run_at": "2026-12-09T21:51:29+00:00",
+ "wall_s": 521,
+ "mlflow_run_id": "333a48fce2bd47298b03be078b5f9cd2",
+ "n": 22,
+ "n_cases": 22,
+ "crashed": 0.0,
+ "top1": 0.5909,
+ "top1_ci95": [
+  0.3873,
+  0.7674
+ ],
+ "top1_k": 13,
+ "top3": 1.0,
+ "top3_ci95": [
+  0.8513,
+  1.0
+ ],
+ "top3_k": 22,
+ "citations_valid": 0.8182,
+ "citations_valid_ci95": [
+  0.6148,
+  0.9269
+ ],
+ "citations_valid_k": 18,
+ "must_cite_hit": 0.5,
+ "must_cite_hit_ci95": [
+  0.3072,
+  0.6928
+ ],
+ "must_cite_hit_k": 11,
+ "tool_order_ok": 1.0,
+ "tool_order_ok_ci95": [
+  0.8513,
+  1.0
+ ],
+ "tool_order_ok_k": 22,
+ "schema_valid": 1.0,
+ "schema_valid_ci95": [
+  0.8513,
+  1.0
+ ],
+ "schema_valid_k": 22,
+ "out_of_force_cited": 0.0,
+ "out_of_force_cited_ci95": [
+  0.0,
+  0.1487
+ ],
+ "out_of_force_cited_k": 0,
+ "approval_state_ok": 1.0,
+ "approval_state_ok_ci95": [
+  0.8513,
+  1.0
+ ],
+ "approval_state_ok_k": 22,
+ "det_score": 0.7818,
+ "pre_revision_top1": {
+  "k": 5,
+  "n": 8,
+  "rate": 0.625,
+  "ci95": [
+   0.3057,
+   0.8632
+  ]
+ },
+ "pre_revision_must_cite_hit": {
+  "k": 3,
+  "n": 8,
+  "rate": 0.375,
+  "ci95": [
+   0.1368,
+   0.6943
+  ]
+ },
+ "undetermined_top1": {
+  "k": 0,
+  "n": 4,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.4899
+  ]
+ },
+ "latency_p50_s": 52.36,
+ "latency_p95_s": 99.22,
+ "tokens_in_mean": 48554,
+ "tokens_out_mean": 2663,
+ "llm_cost_usd_mean": 0.01048
+}

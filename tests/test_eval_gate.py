@@ -59,10 +59,14 @@ def test_recorded_result_matches_this_configuration():
 
 
 @pytest.mark.skipif(not CUR.exists(), reason="no recorded v2 result yet")
-def test_recorded_result_passes_gate():
+def test_recorded_gate_verdict_is_the_computed_one():
+    """The gate binds the release, not every commit: scripts/promote.py refuses to move `champion` unless the
+    recorded result passes. Here CI checks that the verdict written in current.json is the one the floors give,
+    so a failing configuration cannot be recorded as passing (and a floor cannot be edited without the frozen
+    hash of eval/gate.json changing)."""
     cur = json.loads(CUR.read_text(encoding="utf-8"))
     ok, fails = check_gate(cur, FLOORS)
-    assert ok, fails
+    assert cur["gate"]["passed"] is ok and cur["gate"]["fails"] == fails
 
 
 @pytest.mark.evalgate

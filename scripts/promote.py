@@ -66,8 +66,13 @@ def alias_version(c, name, alias):
 
 def deploy(w, endpoint_name, model, version, tags, catalog, schema, warehouse):
     from databricks.sdk.service.serving import ServedEntityInput
-    env = {"BRC_LLM_ENDPOINT": tags.get("llm_endpoint", ""), "BRC_WAREHOUSE_ID": warehouse, "BRC_CATALOG": catalog,
-           "BRC_SCHEMA": schema, "BRC_INJECTION_CLASSIFIER": tags.get("injection_classifier", "off")}
+    # keep the endpoint's other settings (for example BRC_DEFER_QUEUE=1, re-audit N1); overlay what the version needs
+    env = {}
+    for s in (w.serving_endpoints.get(endpoint_name).config.served_entities or []):
+        env.update(s.environment_vars or {})
+    env.update({"BRC_LLM_ENDPOINT": tags.get("llm_endpoint", ""), "BRC_WAREHOUSE_ID": warehouse, "BRC_CATALOG": catalog,
+                "BRC_SCHEMA": schema, "BRC_INJECTION_CLASSIFIER": tags.get("injection_classifier", "off")})
+    env.setdefault("BRC_DEFER_QUEUE", "1")
     ent = [ServedEntityInput(entity_name=model, entity_version=str(version), workload_size="Small",
                              scale_to_zero_enabled=True, environment_vars=env)]
     w.serving_endpoints.update_config(name=endpoint_name, served_entities=ent)
