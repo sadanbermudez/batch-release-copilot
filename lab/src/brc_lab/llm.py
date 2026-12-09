@@ -18,7 +18,8 @@ class DatabricksLLM:
         if cli_dir and os.path.isdir(cli_dir) and cli_dir not in os.environ.get("PATH", ""):
             os.environ["PATH"] = cli_dir + os.pathsep + os.environ.get("PATH", "")
         from databricks.sdk import WorkspaceClient
-        self.client = WorkspaceClient(profile=profile or os.environ.get("DATABRICKS_CONFIG_PROFILE", "brc")).serving_endpoints.get_open_ai_client()
+        prof = profile or os.environ.get("DATABRICKS_CONFIG_PROFILE", "brc")
+        self.client = WorkspaceClient(profile=prof).serving_endpoints.get_open_ai_client()
         self.model, self.temperature = model, temperature
         self.calls = 0
 
