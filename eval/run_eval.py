@@ -104,7 +104,7 @@ def main():
         mlflow.log_params({"endpoint": a.endpoint, "judge": a.judge, "n_cases": len(cases)})
         mlflow.genai.evaluate(data=data, predict_fn=predict,
                               scorers=[mk(n) for n in CHECKS] + [groundedness, completeness])
-        rows, metrics = [], {}
+        rows = []
         for c in cases:
             o = OUTS.get(c["case_id"])
             if not o:  # agent crashed or timed out: count the case as a failure, never drop it

@@ -30,7 +30,7 @@ CLOSED = dict(nir_fouling=4, spectrometer_swap=2, press_wear=2, lot_change_mcc=3
               dryer_temp=3, humidity=2, blend_time=2, sample_loc=2, doc_sign=3)  # 25
 EVAL = dict(nir_fouling=5, spectrometer_swap=3, press_wear=3, lot_change_mcc=3, api_psd=2,
             dryer_temp=4, humidity=3, blend_time=3, sample_loc=2, doc_sign=2)  # 30
-ROLES = ["OP-%03d" % i for i in range(11, 31)]
+ROLES = [f"OP-{i:03d}" for i in range(11, 31)]
 SUPPLIERS = ["Aldermere Excipients", "Brightfield Cellulose", "Corvane Fine Chemicals"]
 
 

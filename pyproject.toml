@@ -12,13 +12,13 @@ dependencies = ["numpy", "scipy", "pandas", "pyarrow", "scikit-learn"]
 [project.optional-dependencies]
 mlflow = ["mlflow==3.18.1"]
 agent = ["mlflow==3.18.1", "openai", "databricks-sdk", "databricks-vectorsearch"]
-dev = ["pytest", "ruff", "pandas"]
+dev = ["pytest", "ruff", "pandas", "mlflow==3.18.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -29,4 +29,9 @@ testpaths = ["tests"]
 markers = ["data: needs the raw shootout file (scripts/get_data.sh)", "evalgate: deterministic eval gate, calls live endpoints (run with -m evalgate)"]
 
 [tool.ruff.lint.per-file-ignores]
-"databricks/*" = ["F821", "E402", "E731", "I001", "N801"]
+"databricks/*" = ["F821", "E402", "E731", "I001", "N801", "E501"]
+"scripts/*" = ["E501", "B905", "B007", "E402"]
+"src/brc/agent/*" = ["E501"]
+"eval/*" = ["E501", "E402"]
+"app/*" = ["E501", "E402", "I001"]
+"tests/*" = ["E501", "E402"]

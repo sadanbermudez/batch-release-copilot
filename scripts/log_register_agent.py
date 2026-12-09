@@ -6,14 +6,18 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.setdefault("DATABRICKS_CONFIG_PROFILE", "brc")
+pass
 ROOT = Path(__file__).resolve().parents[1]
 os.environ["PATH"] = r"<home>\tools\databricks-cli" + os.pathsep + os.environ["PATH"]
 sys.path.insert(0, str(ROOT / "src"))
 
 import mlflow  # noqa: E402
 from mlflow.models.resources import (  # noqa: E402
-    DatabricksServingEndpoint, DatabricksSQLWarehouse, DatabricksTable, DatabricksVectorSearchIndex)
+    DatabricksServingEndpoint,
+    DatabricksSQLWarehouse,
+    DatabricksTable,
+    DatabricksVectorSearchIndex,
+)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--endpoint", default="databricks-gpt-oss-120b")

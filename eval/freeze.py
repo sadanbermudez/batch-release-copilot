@@ -1,6 +1,5 @@
 """Hash the frozen eval files. `python eval/freeze.py` prints hashes; `--check` fails if they differ from FROZEN.md."""
 import hashlib
-import re
 import sys
 from pathlib import Path
 

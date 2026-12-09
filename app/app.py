@@ -6,12 +6,12 @@ decide, the requester cannot decide their own request, one decision per request,
 """
 import json
 import os
-import uuid
 
 import streamlit as st
-from brc.agent.approvals import Forbidden, SqlStore, decide, identity_from_headers
 from databricks.sdk import WorkspaceClient
 from databricks.sdk.service.sql import StatementParameterListItem as P
+
+from brc.agent.approvals import Forbidden, SqlStore, decide, identity_from_headers
 
 CATALOG, SCHEMA = os.environ.get("BRC_CATALOG", "workspace"), os.environ.get("BRC_SCHEMA", "brc")
 FQ = f"{CATALOG}.{SCHEMA}"
