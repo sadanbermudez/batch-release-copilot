@@ -41,11 +41,11 @@ def citation_valid(doc_id: str, version, date: str) -> bool:
 
 def score_case(out: dict, case: dict) -> dict:
     windows, _ = _docs()
-    date = case.get("manufacture_date") or case.get("detected_on")
+    date: str = case.get("manufacture_date") or case.get("detected_on") or ""
     ok_cats = set(case.get("acceptable_categories") or [case["expected_category"]])
     hyps = out.get("hypotheses") or []
     top = hyps[0]["root_cause_category"] if hyps else None
-    res = {"category_top1": top in ok_cats,
+    res: dict[str, bool | float] = {"category_top1": top in ok_cats,
            "category_top3": bool(ok_cats & {h["root_cause_category"] for h in hyps[:3]})}
     raw = (out.get("guard") or {}).get("raw_citations", [])
     res["citations_valid"] = all(citation_valid(c["doc_id"], c.get("version"), date) for c in raw)

@@ -140,7 +140,7 @@ class ToolBox:
 
     def in_force(self, doc_id: str, version: str | None, date: str) -> bool:
         w = self.windows.get((doc_id, version))
-        return bool(w) and w[0] <= date and (w[1] is None or date < w[1])
+        return w is not None and w[0] <= date and (w[1] is None or date < w[1])
 
     def citation_ok(self, doc_id: str, version: str | None) -> tuple[bool, str]:
         """A SOP citation is valid if that version was in force on the batch date (when known), else if current."""

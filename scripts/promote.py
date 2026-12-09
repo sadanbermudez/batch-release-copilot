@@ -70,8 +70,13 @@ def deploy(w, endpoint_name, model, version, tags, catalog, schema, warehouse):
     env = {}
     for s in (w.serving_endpoints.get(endpoint_name).config.served_entities or []):
         env.update(s.environment_vars or {})
-    env.update({"BRC_LLM_ENDPOINT": tags.get("llm_endpoint", ""), "BRC_WAREHOUSE_ID": warehouse, "BRC_CATALOG": catalog,
-                "BRC_SCHEMA": schema, "BRC_INJECTION_CLASSIFIER": tags.get("injection_classifier", "off")})
+    # a version without tags (registered before tagging) keeps the endpoint's current values; empty values never
+    # overwrite (the rollback drill of 2026-12-09 found BRC_LLM_ENDPOINT dropped for an untagged version)
+    want = {"BRC_LLM_ENDPOINT": tags.get("llm_endpoint"), "BRC_WAREHOUSE_ID": warehouse, "BRC_CATALOG": catalog,
+            "BRC_SCHEMA": schema, "BRC_INJECTION_CLASSIFIER": tags.get("injection_classifier")}
+    env.update({k: v for k, v in want.items() if v})
+    env.setdefault("BRC_LLM_ENDPOINT", "databricks-qwen3-next-80b-a3b-instruct")
+    env.setdefault("BRC_INJECTION_CLASSIFIER", "off")
     env.setdefault("BRC_DEFER_QUEUE", "1")
     ent = [ServedEntityInput(entity_name=model, entity_version=str(version), workload_size="Small",
                              scale_to_zero_enabled=True, environment_vars=env)]

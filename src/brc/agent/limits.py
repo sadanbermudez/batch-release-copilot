@@ -9,7 +9,7 @@ them against the SOP files. Only fields of the standard batch-record schema are 
 from __future__ import annotations
 
 # (doc_id, version) -> limits that differ between versions
-VERSIONED = {
+VERSIONED: dict[tuple[str, str], dict] = {
     ("SOP-NIR-003", "v2"): {"clean_n": 5, "flag_withhold": 3},
     ("SOP-NIR-003", "v3"): {"clean_n": 2, "flag_withhold": 2},
     ("SOP-GRN-001", "v1"): {"lod_max": 2.5},
@@ -23,9 +23,9 @@ VERSIONED = {
 }
 
 
-def _v(versions: dict, doc: str):
+def _v(versions: dict, doc: str) -> tuple[str | None, dict]:
     ver = versions.get(doc)
-    return ver, VERSIONED.get((doc, ver), {})
+    return ver, VERSIONED.get((doc, ver), {}) if ver else {}
 
 
 def check_record(b: dict, version_on) -> dict:

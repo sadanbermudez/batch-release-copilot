@@ -26,3 +26,6 @@ The first version of this ADR filtered `status = current` on every SOP search an
 - A model that searches without `as_of_date` gets current versions and, for an old batch, cites a version the guard then removes. That shows up as a lower `citations_valid`, not as a silent error.
 - Free Edition allows one Vector Search endpoint, so the dev schema (`workspace.brc_dev`) has no index of its own yet; see `docs/eval-methodology.md`.
 - Tests: `tests/test_agent_tools.py::test_as_of_date_returns_version_in_force_then`, `test_citation_rule_follows_batch_date`, `test_past_deviations_as_of_date_hides_later_reports`.
+
+## Result (2026-12-09, sys-v8)
+Across 93 dev runs and 22 held-out runs the agent cited a SOP version that was not in force on the batch date 0 times (v1 had no case able to show this). On the cases dated before a revision, top-1 was 12/15 on dev and 5/8 on held-out.
