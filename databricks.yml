@@ -1,0 +1,84 @@
+bundle:
+  name: batch-release-copilot
+
+sync:
+  include:
+    - src/brc/**
+    - databricks/**
+  exclude:
+    - .venv/**
+    - data/**
+    - mlruns/**
+    - .secrets/**
+    - docs/**
+    - tests/**
+
+variables:
+  catalog:
+    default: workspace
+  schema:
+    default: brc
+  experiment_path:
+    default: /Users/${workspace.current_user.userName}/b1-tablet-soft-sensor
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: brc
+
+resources:
+  jobs:
+    b1_build_tables:
+      name: b1-build-tables
+      tasks:
+        - task_key: bronze_silver_gold
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/01_build_tables.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - mlflow==3.18.1
+    b1_train_register:
+      name: b1-train-register
+      tasks:
+        - task_key: train_register
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/02_train_register.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              experiment: ${var.experiment_path}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - mlflow==3.18.1
+    b1_batch_score:
+      name: b1-batch-score
+      tasks:
+        - task_key: batch_score
+          environment_key: default
+          notebook_task:
+            notebook_path: databricks/03_batch_score.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - /Volumes/workspace/brc/raw/brc-0.1.0-py3-none-any.whl
+              - mlflow==3.18.1
