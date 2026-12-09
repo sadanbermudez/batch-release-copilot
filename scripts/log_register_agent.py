@@ -8,7 +8,8 @@ from pathlib import Path
 
 pass
 ROOT = Path(__file__).resolve().parents[1]
-os.environ["PATH"] = r"<home>\tools\databricks-cli" + os.pathsep + os.environ["PATH"]
+if os.environ.get("DATABRICKS_CLI_DIR"):  # optional: directory that holds the databricks CLI
+    os.environ["PATH"] = os.environ["DATABRICKS_CLI_DIR"] + os.pathsep + os.environ["PATH"]
 sys.path.insert(0, str(ROOT / "src"))
 
 import mlflow  # noqa: E402
@@ -26,7 +27,7 @@ a = ap.parse_args()
 name = "workspace.brc.deviation_agent"
 mlflow.set_tracking_uri("databricks")
 mlflow.set_registry_uri("databricks-uc")
-mlflow.set_experiment("/Users/<email>/b2-deviation-agent")
+mlflow.set_experiment(os.environ.get("BRC_MLFLOW_EXPERIMENT", "/Shared/b2-deviation-agent"))
 os.environ["BRC_LLM_ENDPOINT"] = a.endpoint
 os.chdir(ROOT / "src" / "brc" / "agent")  # so the model stores a relative path
 with mlflow.start_run(run_name="log-agent"):
@@ -37,7 +38,7 @@ with mlflow.start_run(run_name="log-agent"):
         pip_requirements=["mlflow==3.18.1", "openai", "httpx", "databricks-sdk", "numpy", "pandas", "scipy", "scikit-learn"],
         input_example={"input": [{"role": "user", "content": "Batch B26-0128: NIR assay alarm on Line 1."}]},
         resources=[DatabricksServingEndpoint(a.endpoint), DatabricksVectorSearchIndex("workspace.brc.kb_chunks_index"),
-                   DatabricksSQLWarehouse("<warehouse-id>"), DatabricksTable("workspace.brc.batch_records"),
+                   DatabricksSQLWarehouse(os.environ["BRC_WAREHOUSE_ID"]), DatabricksTable("workspace.brc.batch_records"),
                    DatabricksTable("workspace.brc.gold_predictions"), DatabricksTable("workspace.brc.approval_requests")],
         registered_model_name=name)
     v = info.registered_model_version

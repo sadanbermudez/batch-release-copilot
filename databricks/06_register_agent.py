@@ -10,7 +10,8 @@ dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "databricks-qwen3-next-80b-a3b-instruct")
 dbutils.widgets.text("alias", "champion")
-dbutils.widgets.text("experiment", "/Users/<email>/b2-deviation-agent")
+dbutils.widgets.text("warehouse_id", "")  # SQL warehouse id; set it in the job parameters
+dbutils.widgets.text("experiment", "/Shared/b2-deviation-agent")
 
 
 class a:  # noqa: N801
@@ -47,7 +48,7 @@ with mlflow.start_run(run_name="log-agent-linux"):
         pip_requirements=["mlflow==3.18.1", "openai", "httpx", "databricks-sdk", "numpy", "pandas", "scipy", "scikit-learn"],
         input_example={"input": [{"role": "user", "content": "Batch B26-0128: NIR assay alarm on Line 1."}]},
         resources=[DatabricksServingEndpoint(a.endpoint), DatabricksVectorSearchIndex(f"{fq}.kb_chunks_index"),
-                   DatabricksSQLWarehouse("<warehouse-id>"), DatabricksTable(f"{fq}.batch_records"),
+                   DatabricksSQLWarehouse(dbutils.widgets.get("warehouse_id")), DatabricksTable(f"{fq}.batch_records"),
                    DatabricksTable(f"{fq}.gold_predictions"), DatabricksTable(f"{fq}.approval_requests")],
         registered_model_name=name)
 v = info.registered_model_version

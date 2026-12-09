@@ -21,13 +21,13 @@ Effort follows risk to patient safety, product quality and data integrity. A sys
 ## Intended use and risk classification
 | | Soft sensor | Deviation agent |
 |---|---|---|
-| Intended use | Predict assay from NIR spectrum for monitoring and in-process decisions. Not for release in wave 1 | Draft investigation text and root cause hypotheses with citations. QA reviews and approves |
+| Intended use | Predict assay from NIR spectrum for monitoring and in-process decisions. Not for release in wave 1. In-process decisions only where an SOP defines the action. Use in place of release testing (RTRT) needs approval of the control strategy by the authority and is out of scope | Draft investigation text and root cause hypotheses with citations. QA reviews and approves |
 | Model type | Static PLS model, deterministic, fixed after approval | LLM with tools, non-deterministic text |
 | Who decides | Process scientist reads the value and the drift flag | Investigator and QA approver |
-| GxP impact | Medium (in-process). High if later used for release | Medium (assistive). The record itself is controlled by Veeva |
+| GxP impact | Medium (in-process). High if later used for release | Set by a written criticality assessment (decisions influenced, severity of a wrong draft, detectability). The deviation record is in Veeva; the App records acceptance of an AI draft only |
 | GAMP category | Configured product plus custom model code (category 4/5 mix, to confirm) | Custom application on platform services (category 5 for the glue, platform is category 4 or 1) |
 | Annex 22 position | Within the intended scope of static models if used in a critical application | Outside critical use by design. Human reviews every output |
-| Part 11 / Annex 11 relevance | Audit trail of model version and prediction, access control | Approval app: signatures, audit trail, access control, retention |
+| Part 11 / Annex 11 relevance | Audit trail of model version and prediction, access control | Approval app: unique identification, authority checks, audit trail, retention. Electronic signature applied in the QMS (decision pending). If signed in the App, 11.50, 11.70, 11.100, 11.200, 11.300 and Annex 11 clause 14 apply in full |
 
 ## What is validated
 ### Soft sensor (static model)

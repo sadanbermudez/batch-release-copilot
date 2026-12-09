@@ -24,22 +24,22 @@ The page notes that some models are priced per region and that a 10% uplift appl
 | r | agent runs per user per working day | 3 | **assumed**, includes re-runs and follow-ups |
 | d | working days per month | 21 | assumed |
 | N | runs per month = U x r x d | 3,150 / 31,500 / 126,000 | derived |
-| T_in | input tokens per run | 18,944 | **measured**, eval v1, gpt-oss-120b, mean of 30 cases |
-| T_out | output tokens per run | 2,974 | **measured**, same run |
+| T_in | input tokens per run | 30,820 | **measured**, development set, Qwen3-Next-80B, sys-v4, mean of 30 cases |
+| T_out | output tokens per run | 2,870 | **measured**, same run |
 
-Why input tokens dominate: the agent loop re-sends the whole conversation, including tool results, at every step (`investigate()` in `src/brc/agent/agent.py`). Seven or eight LLM calls with growing context add up to about 19k input tokens.
+Why input tokens dominate: the agent loop re-sends the whole conversation, including tool results, at every step (`investigate()` in `src/brc/agent/agent.py`). Several LLM calls with growing context add up to about 31k input tokens.
 
-The token profile is from one model. Other models produce different token counts: a model that writes less but reasons in more steps can cost more than the per-token price suggests. Re-measure per model with the frozen eval. Only the gpt-oss-120b row below is fully measured. The others apply list or assumed prices to the measured profile.
+The token profile is from one model. Other models produce different token counts: a model that writes less but reasons in more steps can cost more than the per-token price suggests. Re-measure per model with the frozen eval. Only the tier M row below is measured, and its cost is tokens only. The others apply list or assumed prices to the measured profile.
 
 ## LLM token cost
 Per run: `C_run = T_in x P_in + T_out x P_out`. Per month: `C_llm = N x C_run`.
 
 | Tier | Model (example) | P_in / P_out per 1M | C_run (USD) | 50 users | 500 users | 2,000 users |
 | --- | --- | --- | --- | --- | --- | --- |
-| S | gpt-oss-20b | 0.07 / 0.30 | 0.0022 | 7 | 70 | 280 |
-| M | gpt-oss-120b (measured run) | 0.15 / 0.60 | 0.0046 | 15 | 146 | 583 |
-| L | llama-3.3-70b | 0.50 / 1.50 | 0.0139 | 44 | 439 | 1,756 |
-| XL | frontier proprietary (**assumed** price) | 3.00 / 15.00 | 0.1014 | 320 | 3,195 | 12,782 |
+| S | gpt-oss-20b | 0.07 / 0.30 | 0.0030 | 10 | 95 | 381 |
+| M | Qwen3-Next-80B (measured run, price as used by the eval) | see `eval/run_eval.py` | 0.0081 | 25 | 254 | 1,017 |
+| L | llama-3.3-70b | 0.50 / 1.50 | 0.0197 | 62 | 621 | 2,485 |
+| XL | frontier proprietary (**assumed** price) | 3.00 / 15.00 | 0.1355 | 427 | 4,268 | 17,073 |
 
 Monthly USD, rounded. Quality is not the same across tiers. Tier S has not been evaluated. The choice of tier is made by the eval gate, then by cost.
 
@@ -62,16 +62,16 @@ Other token costs, per month:
 
 | Scenario | C_fixed (USD/month, assumed prices) | C_llm tier M | Total | LLM share |
 | --- | --- | --- | --- | --- |
-| 50 users | 219 + 292 + 235 + 101 + 50 = about 900 | 15 | about 915 | 2% |
-| 500 users | 438 + 584 + 941 + 202 + 50 = about 2,215 | 146 | about 2,360 | 6% |
-| 2,000 users | 876 + 1,168 + 1,882 + 438 + 101 = about 4,465 | 583 | about 5,050 | 12% |
+| 50 users | 219 + 292 + 235 + 101 + 50 = about 900 | 25 | about 925 | 3% |
+| 500 users | 438 + 584 + 941 + 202 + 50 = about 2,215 | 254 | about 2,470 | 10% |
+| 2,000 users | 876 + 1,168 + 1,882 + 438 + 101 = about 4,465 | 1,017 | about 5,480 | 19% |
 
-With tier XL the LLM share becomes about 26%, 59% and 74%.
+With tier XL the LLM share becomes about 32%, 66% and 79%.
 
 What this says, with the caveat that fixed prices are assumed:
 - On mid-size open models, token spend is a small part of the bill. Always-on components (index, App, warehouse) dominate. Optimise those first: auto-stop, plant-hour schedules, one shared warehouse.
 - Model choice matters for cost only at the frontier tier, and then mostly above a few hundred users.
-- Cost per investigation at 500 users on tier M is about USD 0.075 all-in (2,360 / 31,500), against USD 0.0046 in tokens alone. Report the all-in number.
+- Cost per investigation at 500 users on tier M is about USD 0.078 all-in (2,470 / 31,500), against USD 0.008 in tokens alone, roughly ten times. Report the all-in number.
 - Not included: storage, networking, private endpoints, logging retention, Entra ID, the client's existing platform overhead, and staff time.
 
 ## Soft sensor cost

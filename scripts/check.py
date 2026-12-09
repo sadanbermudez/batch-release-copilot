@@ -50,6 +50,7 @@ def build_steps() -> list[Step]:
     return [
         Step("ruff", [py, "-m", "ruff", "check", "."], ROOT, ["ruff"], py),
         Step("mypy src/brc", [py, "-m", "mypy"], ROOT, ["mypy"], py),
+        Step("docs vs results", [py, "scripts/check_docs.py"], ROOT, [], py),
         Step("pytest root + coverage", [py, "-m", "pytest", "-q", "--cov", "--cov-report=term",
                                         f"--cov-fail-under={COV_FLOOR_BRC}"], ROOT, ["pytest", "pytest_cov", "brc"], py),
         Step("pytest lab (B5)", [lab_py, "-m", "pytest", "-q", "-m", "not llm", "--cov=src/brc_lab", "--cov-report=term"],
@@ -71,9 +72,15 @@ def run(step: Step, strict: bool, verbose: bool) -> None:
     step.status = "PASS" if r.returncode == 0 else "FAIL"
     out = (r.stdout or "") + (r.stderr or "")
     lines = out.strip().splitlines()
+    for ln in lines:
+        if ln.startswith("WARN"):
+            print(ln)  # e.g. B2 results file missing: shown even when the step passes
     if step.status == "FAIL" or verbose:
         print(f"\n--- {step.name} ---\n{out.strip()}\n")
     for ln in reversed(lines):
+        if ln.startswith("check_docs:"):
+            step.detail = ln
+            break
         if " passed" in ln or " failed" in ln or ln.startswith(("Found ", "Success", "All checks")):
             step.detail = ln.strip("= ").strip()
             break

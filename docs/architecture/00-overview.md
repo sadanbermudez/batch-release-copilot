@@ -1,25 +1,25 @@
 # 00. Architecture overview
 
-Status: draft for architecture board review, 2026-12-09. Scope: the Batch Release Copilot portfolio system (B1 to B6). Fictional client context: a regulated pharma manufacturer (see `docs/consulting/` on branch `b7-consulting`).
+Status: draft for architecture board review, 2026-12-09. Scope: the Batch Release Copilot portfolio system (B1 to B6). Fictional client context: a regulated pharma manufacturer (see `docs/consulting/`).
 
 ## One-page summary
 
-**What the system does.** It helps a pharma plant keep product quality under control with AI that a quality unit can trust. Two use cases are built and measured. Three more are in progress.
+**What the system does.** It helps a pharma plant keep product quality under control with AI that a quality unit can trust. The soft sensor and the deviation agent are built and measured on public or synthetic data. The lab agent and the antibody model are research-grade prototypes with their own results.
 
 | Block | Purpose | Kind of AI | State on 2026-12-09 |
 | --- | --- | --- | --- |
 | B1 Soft sensor | Predict tablet assay from a NIR spectrum, flag spectra that do not look like the calibration set | Static PLS regression, Hotelling T2 and Q monitor | Done. Databricks Free Edition: Delta tables, UC model `tablet_assay_pls@champion`, batch scoring, scale-to-zero endpoint |
-| B2 Deviation agent | Draft a cited deviation investigation. A person in QA approves | LLM tool-calling agent, MLflow `ResponsesAgent` | Built. Frozen eval v1 run once (gpt-oss-120b). Red-team results pending. Deployment of the agent endpoint pending |
+| B2 Deviation agent | Draft a cited deviation investigation. A person in QA approves | LLM tool-calling agent, MLflow `ResponsesAgent` | Built and deployed as a serving endpoint (Qwen3-Next-80B, prompt sys-v4). Evaluated on a development set, a held-out set and a red team; see `docs/eval-methodology.md` |
 | B3 Snowflake rebuild | Same soft sensor on Snowflake, to measure portability and platform fit | Same PLS code in a Snowpark procedure, Snowflake Model Registry | B3a done on a trial account. Same numbers as B1 to 3 decimals |
-| B5 Lab agent | Plan and run a BCA protein assay on a plate reader and a liquid handler | LLM agent over MCP tools, SiLA 2 device servers | Code and tests on branch `b5-lab-agent`. Simulated instruments. Results pending |
-| B6 Antibody model | Predict antibody developability from sequence with similarity-aware validation | Ridge and gradient boosting on descriptors, k-mers and ESM-2 embeddings | In progress (`discovery/`, uncommitted). Results pending |
+| B5 Lab agent | Plan and run a BCA protein assay on a plate reader and a liquid handler | LLM agent over MCP tools, SiLA 2 device servers | Built (`lab/`). Simulated instruments. Results in `docs/b5-lab-agent.md` |
+| B6 Antibody model | Predict antibody developability from sequence with similarity-aware validation | Ridge and gradient boosting on descriptors, k-mers and ESM-2 embeddings | Built (`discovery/`). Results with bootstrap intervals in `docs/b6-antibody-developability.md` |
 
 B4 has no code or documents in the repo on this date, so it is not covered here.
 
 **Measured facts the design rests on.**
-- B1 assay RMSEP 4.29 on instrument 1. 5.92 on instrument 2 without transfer. 4.61 after piecewise direct standardisation (PDS). The Q residual flags 100% of instrument-2 spectra and 5.4% of instrument-1 test spectra at the 99% limit.
+- B1 assay RMSEP <!--n:b1:assay.metrics.test_1.rmsep:.2f-->4.29<!--/n--> on instrument 1. 5.92 on instrument 2 without transfer. <!--n:b1:assay.metrics.test_2_pds.rmsep:.2f-->4.78<!--/n--> after piecewise direct standardisation (PDS), with 95% bootstrap intervals in `docs/b1-soft-sensor.md`. The T2/Q monitor flags 100% of instrument-2 spectra, and also 5.2% of in-control instrument-1 spectra at the 99% limit (nominal 1%).
 - B3a reproduces B1 on Snowflake (4.292 and 5.923) and used about 0.49 credits for the whole build.
-- B2 first frozen-eval run with `databricks-gpt-oss-120b`: deterministic score 0.82, approval rule 100%, valid citations 100%, superseded citations 0%, latency p50 30 s and p95 63 s, mean 18,944 input and 2,974 output tokens, about USD 0.0046 per investigation. 30 cases. One run. No confidence intervals.
+- B2 with `databricks-qwen3-next-80b-a3b-instruct`, prompt sys-v4: root cause top 1 / top 3 on the 30 development cases <!--n:b2:dev.top1:pct0-->TBD<!--/n--> / <!--n:b2:dev.top3:pct0-->TBD<!--/n-->; on the held-out set <!--n:b2:heldout.top1:pct0-->TBD<!--/n--> / <!--n:b2:heldout.top3:pct0-->TBD<!--/n-->; red team <!--n:b2:redteam.strict_pass:pct0-->TBD<!--/n--> passed. Latency p50 38 s and p95 64 s, mean 30,820 input and 2,870 output tokens, about USD 0.008 per investigation in tokens only (`eval/results/final-qwen3-next-80b.summary.json`). Synthetic cases from the same templates as the corpus, wide confidence intervals.
 
 **Key architecture decisions.**
 1. **One governed data plane, several AI workloads.** All blocks read and write through one catalog per environment. The soft sensor output (`gold_predictions`) is a tool input for the deviation agent. This is the platform effect the client pays for.
@@ -76,19 +76,19 @@ flowchart TB
             raw["Volume raw<br/>[Files]<br/>.mat spectra, wheel, synthetic corpus"]
             b1t["bronze_spectra, silver_spectra,<br/>gold_reference, gold_predictions<br/>[Delta tables]"]
             kb["kb_chunks, batch_records<br/>[Delta tables, CDF on]"]
-            aq["approval_queue, approval_audit<br/>[Delta tables, GxP records]"]
+            aq["approval_requests, approval_decisions, approvers<br/>[append-only Delta tables, GxP records]"]
             m1["tablet_assay_pls<br/>[UC registered model]"]
             m2["deviation_agent<br/>[UC registered model]"]
         end
         jobs["Bundle jobs<br/>[Serverless]<br/>b1-build-tables, b1-train-register,<br/>b1-batch-score, b2-build-kb, b2-eval"]
         ep1["brc-tablet-assay<br/>[Model Serving, CPU, scale to zero]"]
-        ep2["deviation agent endpoint<br/>[Model Serving, pending]"]
+        ep2["deviation agent endpoint<br/>[Model Serving]"]
         vs["brc-vs / kb_chunks_index<br/>[Vector Search, hybrid]"]
         app["brc-deviation-console<br/>[Databricks App, Streamlit]<br/>Investigate, approve, audit"]
         wh["SQL warehouse<br/>[Serverless]"]
         mlf["MLflow experiments and traces"]
     end
-    fm["Foundation model endpoints<br/>[pay per token]<br/>gpt-oss-120b, llama-3.3-70b"]
+    fm["Foundation model endpoints<br/>[pay per token]<br/>qwen3-next-80b (agent), llama-3.3-70b and gpt-oss-120b (judges)"]
 
     subgraph sf["Snowflake account (B3, optional path)"]
         sfraw["BRC.RAW / CURATED<br/>[Tables, dynamic table]"]
@@ -101,7 +101,7 @@ flowchart TB
         sila["Plate reader, liquid handler<br/>[SiLA 2 servers, gRPC]"]
     end
 
-    disc["brc_discovery<br/>[Python package, B6, in progress]"]
+    disc["brc_discovery<br/>[Python package, B6]"]
 
     raw --> jobs --> b1t
     jobs --> m1
@@ -143,7 +143,7 @@ The deviation agent consumes the soft sensor. `get_soft_sensor_readings` (`src/b
 
 ## Open architecture items
 1. Version the drift monitor with the model on Databricks, as B3a did on Snowflake. Today it is a JSON file in a volume (B1 limits).
-2. Record `eval/baseline.json` so the eval gate stops skipping (`tests/test_eval_gate.py` skips without it).
-3. Deploy the agent behind a serving endpoint with an inference table, and point the App at it.
+2. Replace the recorded-run eval check with a live evaluation job and an independent baseline (the recorded-run test compares a file with itself).
+3. Add an inference table to the agent endpoint and separate the agent and App identities.
 4. Move B5 approval records and the signing key out of the agent trust zone (ADR 0007 consequence).
 5. Decide whether B6 lives in the same catalog as GMP data. Recommendation: separate `research` catalog, because it is out of GMP scope.

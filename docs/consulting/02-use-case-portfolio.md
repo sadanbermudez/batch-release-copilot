@@ -68,7 +68,7 @@ The score is an input, not the decision. The choice also weighs dependencies and
 | 5 | **Q3 Batch record review by exception** | 15 | Highest value of the harder cases. Needs record clean-up, so it starts in wave 2 as a pilot and scales in wave 3. |
 
 Considered and not in the top 5:
-- **L7 Calibration transfer** scores 16. It is already inside M1 as a work item (PDS restored RMSEP from 5.92 to 4.61 in the prototype), so it is not a separate project.
+- **L7 Calibration transfer** scores 16. It is already inside M1 as a work item (PDS restored RMSEP from 5.92 to <!--n:b1:assay.metrics.test_2_pds.rmsep:.2f-->4.78<!--/n--> in the prototype), so it is not a separate project.
 - **D3 Assay plate QC** scores 15 but is a small statistical tool. Do it as a side task.
 - **R1 CSR drafting**, **L1 Lab agent** and **R7 Enterprise knowledge assistant** have high value and low feasibility today. They need foundations (structured sources, instrument APIs, permission-aware indexing) that waves 1 and 2 create. They are wave 3 candidates.
 - **R6 Pharmacovigilance triage** carries a high regulatory bar. Buy from a safety vendor, do not build.

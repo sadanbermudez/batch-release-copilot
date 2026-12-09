@@ -11,7 +11,7 @@ Status: target design. The prototype runs in one Databricks Free Edition workspa
 | Identity | one user, OAuth browser login | Entra ID groups and one service principal per environment and role |
 | CI | `.github/workflows/ci.yml`: ruff and pytest. Never run on a hosted runner (nothing pushed) | Pipeline below |
 | Promotion | training job sets alias `champion` directly (`databricks/02_train_register.py`) | challenger first, gate, then champion by a release pipeline |
-| Eval gate | `tests/test_eval_gate.py` exists. The baseline test skips because `eval/baseline.json` is not recorded yet | baseline recorded and enforced |
+| Eval gate | `tests/test_eval_gate.py` exists. `eval/baseline.json` is recorded, but the test compares a recorded run with a baseline taken from the same file, so it cannot fail. It needs an independent baseline and a live job | independent baseline enforced in a pipeline task |
 
 ## Workspaces and catalogs
 - One Unity Catalog metastore per region. Three workspaces attached to it.
@@ -70,7 +70,7 @@ flowchart LR
 | G3 Build | build wheel, `databricks bundle validate -t test` | valid | partly (wheel built by hand) |
 | G4 Model gates | `tests/test_model_gate.py`, `tests/test_drift.py` against test-workspace data | thresholds in 01 (SS-4 to SS-6) | yes, local. Needs data in CI |
 | G5 Eval gate | `pytest -m evalgate`: re-runs the frozen eval on the candidate | deterministic score not below baseline minus tolerance; approval rule 100%; superseded citations 0 | code yes, baseline not recorded |
-| G6 Red-team gate | `eval/run_redteam.py` | all 17 cases pass | code yes, results pending |
+| G6 Red-team gate | `eval/run_redteam.py` | all 17 cases pass | code yes, results in `eval/results/` |
 | G7 Human approval | change record reviewed by system owner and QA. Evidence pack attached: gate outputs, MLflow run ids, eval summary, diff of prompts and config | signed | no. Process design |
 
 Why live LLM gates run after merge, in test: they cost tokens and take 10 to 25 minutes (`docs/runbook-b2.md`). Pull requests run the cheap, deterministic gates. The live gates run once per release candidate.
@@ -93,7 +93,7 @@ Flow:
 
 Change from the prototype: `databricks/02_train_register.py` and `scripts/log_register_agent.py` set `champion` directly. That is acceptable in dev. In test and prod it must not happen.
 
-Shadow mode for the agent: before a new agent version becomes champion, run it as `challenger` on the same requests in prod for one to two weeks, writing to `approval_queue_eval` (already separated in the prototype) and never to the real queue. Compare citation validity, category agreement with the champion and cost.
+Shadow mode for the agent: before a new agent version becomes champion, run it as `challenger` on the same requests in prod for one to two weeks, writing to `approval_requests_eval` (already separated in the prototype) and never to the real request table. Compare citation validity, category agreement with the champion and cost.
 
 ## Rollback
 - **Model or agent:** point `champion` back to the previous version (`docs/runbook-b2.md`, Roll back). Serving endpoints that pin a version are updated to the same version. Target time: 15 minutes. No retraining, no rebuild.

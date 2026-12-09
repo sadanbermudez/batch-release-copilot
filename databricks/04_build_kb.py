@@ -13,7 +13,7 @@ Schemas are explicit (brc.agent.tables). A table that differs from its contract 
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "brc-vs")
-dbutils.widgets.text("approver_email", "<email>")
+dbutils.widgets.text("approver_email", "")  # required: the first QA approver
 
 
 class a:  # noqa: N801
@@ -67,6 +67,8 @@ spark.createDataFrame(rows, "batch_id string, record_json string").select("batch
     fq("batch_records"), overwrite=True)
 
 if spark.table(fq("approvers")).count() == 0:
+    if not a.approver:
+        raise ValueError("set the approver_email job parameter: the allow-list is empty")
     spark.sql(f"INSERT INTO {fq('approvers')} VALUES ('{a.approver}', current_timestamp(), 'build_kb job')")
 
 spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS

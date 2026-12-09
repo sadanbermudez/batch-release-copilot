@@ -1,6 +1,6 @@
 # 05. Platform decision: Databricks vs Snowflake vs Azure AI Foundry
 
-Status: recommendation for the architecture board. Decision owner: client platform lead with the product owner. Inputs: B1 (Databricks), B3a (Snowflake), the SOW assumptions (`docs/consulting/04-sow-wave1.md` on branch `b7-consulting`).
+Status: recommendation for the architecture board. Decision owner: client platform lead with the product owner. Inputs: B1 (Databricks), B3a (Snowflake), the SOW assumptions (`docs/consulting/04-sow-wave1.md`).
 
 ## Question
 Where should the wave 1 workloads run: the NIR soft sensor (static ML model, batch plus online scoring, drift monitor) and the deviation agent (LLM with tools, retrieval, approval App), so that later waves (lab agent, discovery models) fit the same platform?
@@ -15,7 +15,7 @@ Where should the wave 1 workloads run: the NIR soft sensor (static ML model, bat
 ## What B3 measured (the evidence behind the scores)
 | Finding | Source |
 | --- | --- |
-| Same code, same numbers: RMSEP 4.292 and 5.923, predictions equal to a local fit within 3e-12 | `docs/b3-snowflake.md` (branch `b3-snowflake`) |
+| Same code, same numbers: RMSEP 4.292 and 5.923, predictions equal to a local fit within 3e-12 | `docs/b3-snowflake.md` |
 | Snowflake was simpler for SQL and Python: one role, one warehouse, scoring from SQL in 15 s for 920 spectra | same |
 | Snowflake package channel lags pip (2.11 vs 2.12). Conda resolution and pinning cost three failed runs | same, ADR 0006 |
 | Snowflake packs the drift monitor into the model version. Databricks B1 kept it as a JSON file beside the model | ADR 0006, B1 limits |

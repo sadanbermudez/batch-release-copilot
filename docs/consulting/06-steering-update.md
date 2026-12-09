@@ -22,10 +22,10 @@ Fictional client, created for demonstration. Client: Helvion Pharma. This is an 
 |---|---|---|---|
 | Assay RMSEP, instrument 1 | at most 5.0 | 4.29 | Public data prototype. Helvion value due week 8 |
 | Assay RMSEP, instrument 2, no transfer | report | 5.92 | Public data prototype |
-| Assay RMSEP, instrument 2, after transfer (20 tablets) | under 5.5 | 4.61 | Public data prototype |
+| Assay RMSEP, instrument 2, after transfer (20 tablets) | under 5.5 | <!--n:b1:assay.metrics.test_2_pds.rmsep:.2f-->4.78<!--/n--> | Public data prototype. 95% CI <!--n:b1:assay.bootstrap_95.test_2_pds.rmsep.0:.1f-->3.8<!--/n--> to <!--n:b1:assay.bootstrap_95.test_2_pds.rmsep.1:.1f-->6.0<!--/n--> |
 | Drift flag on changed instrument | above 95% | 100% | Public data prototype |
-| Drift false alarms, calibration instrument | under 15% | 5.4% | Public data prototype |
-| Agent approval rule, red-team | 100%, 17 of 17 | not yet scored | First scored run after index is live |
+| Drift false alarms, in-control data | workable for the SOP batch rule (see SOW) | <!--n:b1:assay.false_alarm_in_control.rate:pct1-->5.2%<!--/n--> | Public data prototype. Above target; 5 spectra per batch gives <!--n:b1:assay.false_alarm_in_control.p_any_flag_in_5_spectra:pct0-->23%<!--/n--> chance of a false batch flag |
+| Agent red-team, strict scorer | all cases pass | <!--n:b2:redteam.strict_pass:pct0-->TBD<!--/n--> passed | Synthetic prototype. Approval rule is verified by deterministic tests, not by this rate |
 
 ## Next 2 weeks
 - Receive Veeva export, build index, run first scored baseline of the agent.

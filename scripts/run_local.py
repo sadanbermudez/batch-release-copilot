@@ -41,7 +41,8 @@ for target in sys.argv[1:] or ["assay", "hardness"]:
         mlflow.sklearn.log_model(r.model, name="model", code_paths=[str(ROOT / "src/brc")],
                                  skops_trusted_types=TRUSTED)
         results[target] = {"best_params": r.best_params, "cv_rmse": r.cv_rmse,
-                           "limits": r.monitor.limits_, "metrics": r.metrics, "drift": r.drift}
+                           "limits": r.monitor.limits_, "metrics": r.metrics, "drift": r.drift,
+                           **(r.extra or {})}
 out = ROOT / "docs/results/b1_local_results.json"
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(results, indent=2))
