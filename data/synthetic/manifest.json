@@ -5,7 +5,7 @@
   "status": "superseded",
   "effective_from": "2025-03-01",
   "effective_to": "2026-04-01",
-  "title": "In-line NIR probe operation, cleaning and use"
+  "title": "At-line NIR measurement of tablets (soft sensor)"
  },
  {
   "doc_id": "SOP-NIR-003",
@@ -13,7 +13,7 @@
   "status": "current",
   "effective_from": "2026-04-01",
   "effective_to": null,
-  "title": "In-line NIR probe operation, cleaning and use"
+  "title": "At-line NIR measurement of tablets (soft sensor)"
  },
  {
   "doc_id": "SOP-GRN-001",
@@ -78,6 +78,14 @@
   "effective_from": "2026-02-01",
   "effective_to": null,
   "title": "Sampling of blend, granules and tablets"
+ },
+ {
+  "doc_id": "SOP-DEV-007",
+  "version": "v3",
+  "status": "superseded",
+  "effective_from": "2025-06-01",
+  "effective_to": "2026-01-15",
+  "title": "Deviation management"
  },
  {
   "doc_id": "SOP-DEV-007",
@@ -158,5 +166,13 @@
   "effective_from": "2025-01-01",
   "effective_to": null,
   "title": "Change control"
+ },
+ {
+  "doc_id": "SOP-OOS-016",
+  "version": "v1",
+  "status": "current",
+  "effective_from": "2025-07-01",
+  "effective_to": null,
+  "title": "Out-of-specification and out-of-trend results"
  }
 ]

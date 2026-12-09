@@ -1,0 +1,58 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-054",
+ "batch_id": "B26-0251",
+ "opened": "2026-03-30",
+ "closed": "2026-04-25",
+ "classification": "major",
+ "classification_rationale": "IPC caught the drift; affected tablets segregated; batch met specifications. Recurrence of DEV-2025-034 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "Tablet weight RSD reached 2.7% (limit 2.0%) on Line 1; hardness fell to 7.5 kp at unchanged compression force.",
+ "investigation": "Wear signs (picking, falling hardness at constant force) on punch set PS-13, which was past its tooling life (SOP-CMP-004 v3 5.1, 5.2).",
+ "root_cause_category": "equipment_fouling_or_wear",
+ "root_cause_summary": "Wear signs (picking, falling hardness at constant force) on punch set PS-13, which was past its tooling life (SOP-CMP-004 v3 5.1, 5.2)..",
+ "impact": "Tablets made since the last good IPC (about 40,000) segregated and destroyed; the rest met all specifications.",
+ "related_deviations": [
+  "DEV-2025-034"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-025",
+   "type": "corrective",
+   "action": "Reopen CAPA-25-025: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-04-29",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-07-28"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-039",
+   "type": "preventive",
+   "action": "Add a press counter alarm at 90% of tooling life.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2026-06-28",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-09-26"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-040",
+   "type": "correction",
+   "action": "Retire punch set and segregate affected tablets.",
+   "owner_role": "Production supervisor, Line 1",
+   "due": "2026-05-29",
+   "effectiveness_check": {
+    "criterion": "no tooling-life overrun in 3 months",
+    "due": "2026-08-27"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-CMP-004",
+   "version": "v3"
+  }
+ ]
+}

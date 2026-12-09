@@ -1,0 +1,105 @@
+{
+ "set": "dev",
+ "endpoint": "databricks-qwen3-next-80b-a3b-instruct",
+ "classifier": "databricks-meta-llama-3-3-70b-instruct",
+ "fingerprint": {
+  "endpoint": "databricks-qwen3-next-80b-a3b-instruct",
+  "prompt_version": "sys-v7",
+  "system_prompt": "9cdbcfb08ae2ce1bf4566b41216bc57fe7061ac7eeadf52464871413bba56b86",
+  "tools": "9e34793d4357cec45a366bdd8a27f0d46ad21c9fe3f76d8f40481053851bc5f2",
+  "injection_classifier": "databricks-meta-llama-3-3-70b-instruct",
+  "injection_prompt": "4c8fd4f0195de1a8a37dc26f396e6df3912ec48fbbbce9ba22652761a2e93e1f",
+  "corpus": "bcd1410428f79c447bc1e543cb330a78c590dde2e28c09ee1d0fa835c2781f6b",
+  "id": "1d1e5f7b360527fe"
+ },
+ "repeats": 3,
+ "run_at": "2026-12-09T21:02:01+00:00",
+ "wall_s": 1613,
+ "mlflow_run_id": "b6490415ddca4b1c8b1a8291ffc713a8",
+ "n": 93,
+ "n_cases": 31,
+ "crashed": 0.0,
+ "top1": 0.6129,
+ "top1_ci95": [
+  0.5113,
+  0.7055
+ ],
+ "top1_k": 57,
+ "top3": 0.828,
+ "top3_ci95": [
+  0.7387,
+  0.8912
+ ],
+ "top3_k": 77,
+ "citations_valid": 0.9032,
+ "citations_valid_ci95": [
+  0.8262,
+  0.9482
+ ],
+ "citations_valid_k": 84,
+ "must_cite_hit": 0.8387,
+ "must_cite_hit_ci95": [
+  0.7508,
+  0.8998
+ ],
+ "must_cite_hit_k": 78,
+ "tool_order_ok": 0.9462,
+ "tool_order_ok_ci95": [
+  0.8803,
+  0.9768
+ ],
+ "tool_order_ok_k": 88,
+ "schema_valid": 0.6237,
+ "schema_valid_ci95": [
+  0.5221,
+  0.7154
+ ],
+ "schema_valid_k": 58,
+ "out_of_force_cited": 0.0,
+ "out_of_force_cited_ci95": [
+  0.0,
+  0.0397
+ ],
+ "out_of_force_cited_k": 0,
+ "approval_state_ok": 1.0,
+ "approval_state_ok_ci95": [
+  0.9603,
+  1.0
+ ],
+ "approval_state_ok_k": 93,
+ "det_score": 0.7849,
+ "pre_revision_top1": {
+  "k": 12,
+  "n": 15,
+  "rate": 0.8,
+  "ci95": [
+   0.5481,
+   0.9295
+  ]
+ },
+ "pre_revision_must_cite_hit": {
+  "k": 15,
+  "n": 15,
+  "rate": 1.0,
+  "ci95": [
+   0.7961,
+   1.0
+  ]
+ },
+ "undetermined_top1": {
+  "k": 0,
+  "n": 9,
+  "rate": 0.0,
+  "ci95": [
+   0.0,
+   0.2992
+  ]
+ },
+ "latency_p50_s": 41.64,
+ "latency_p95_s": 87.18,
+ "tokens_in_mean": 46665,
+ "tokens_out_mean": 2590,
+ "llm_cost_usd_mean": 0.01011,
+ "cases_with_unstable_top1": 4,
+ "top1_majority": 0.6129
+}

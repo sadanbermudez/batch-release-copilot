@@ -1,0 +1,60 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-004",
+ "batch_id": "B26-0108",
+ "opened": "2025-10-10",
+ "closed": "2025-10-18",
+ "classification": "major",
+ "classification_rationale": "Process parameter and LOD out of limit; rework needed.",
+ "description": "Granule moisture out of limit (LOD 2.8%) after fluid-bed drying on FB-02.",
+ "investigation": "Low inlet air (51.6 C) and a time-based end point explain the wet granules (SOP-DRY-002 v2 4.1, 4.2). Heater loop found out of tune.",
+ "root_cause_category": "process_parameter_excursion",
+ "root_cause_summary": "Low inlet air (51.6 C) and a time-based end point explain the wet granules (SOP-DRY-002 v2 4.1, 4.2).",
+ "impact": "Granules re-dried once under QA approval (SOP-GRN-001 5.2); LOD after rework within limit; all release tests met.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-001",
+   "type": "correction",
+   "action": "Re-tune the heater control loop and verify.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-09",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-03-09"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-002",
+   "type": "corrective",
+   "action": "End drying on outlet temperature, not time, in the recipe.",
+   "owner_role": "MSAT process engineer",
+   "due": "2026-01-08",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-04-08"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-003",
+   "type": "preventive",
+   "action": "Escalate repeated inlet alarms to the supervisor automatically.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-09",
+   "effectiveness_check": {
+    "criterion": "inlet within 55-65 C on the next 20 batches",
+    "due": "2026-03-09"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-DRY-002",
+   "version": "v2"
+  },
+  {
+   "doc_id": "SOP-GRN-001",
+   "version": "v2"
+  }
+ ]
+}

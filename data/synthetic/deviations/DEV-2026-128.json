@@ -1,0 +1,73 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-128",
+ "batch_id": "B26-0404",
+ "opened": "2026-09-26",
+ "closed": "2026-10-13",
+ "classification": "major",
+ "classification_rationale": "Change closed with a required activity missing; NIR data of the period unusable. Recurrence of DEV-2026-068 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "NIR assay on Line 2 read 104.9% LC on the first batches after the spectrometer was exchanged; HPLC was 96.0%.",
+ "investigation": "A loan spectrometer was installed under CC-26-57 on 2026-09-19. IQ/OQ was done; calibration transfer was not. The drift monitor flags every spectrum from the new instrument. HPLC is in specification, so the shift is an instrument effect.",
+ "root_cause_category": "instrument_calibration_or_replacement",
+ "root_cause_summary": "A loan spectrometer was installed under CC-26-57 on 2026-09-19.",
+ "impact": "NIR results from the loan instrument withheld; HPLC release assay in specification; no product impact.",
+ "related_deviations": [
+  "DEV-2026-068"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-048",
+   "type": "corrective",
+   "action": "Reopen CAPA-26-048: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-10-26",
+   "effectiveness_check": {
+    "criterion": "next instrument change closed with a validated transfer",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-088",
+   "type": "preventive",
+   "action": "Add calibration transfer as a required action in NIR replacement change controls.",
+   "owner_role": "QA validation lead",
+   "due": "2026-11-25",
+   "effectiveness_check": {
+    "criterion": "next instrument change closed with a validated transfer",
+    "due": "2027-02-23"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-089",
+   "type": "preventive",
+   "action": "Revise SOP-CAL-008 so a replaced instrument is not used for decisions before transfer.",
+   "owner_role": "QA operations lead",
+   "due": "2026-12-25",
+   "effectiveness_check": {
+    "criterion": "next instrument change closed with a validated transfer",
+    "due": "2027-03-25"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-090",
+   "type": "corrective",
+   "action": "Run and validate a calibration transfer (PDS) for NIR-SP-02 before use.",
+   "owner_role": "PAT / NIR specialist",
+   "due": "2026-11-25",
+   "effectiveness_check": {
+    "criterion": "next instrument change closed with a validated transfer",
+    "due": "2027-02-23"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-CAL-008",
+   "version": "v2"
+  },
+  {
+   "doc_id": "SOP-CHG-015",
+   "version": "v1"
+  }
+ ]
+}

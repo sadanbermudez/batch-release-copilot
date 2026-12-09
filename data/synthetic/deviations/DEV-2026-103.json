@@ -1,0 +1,62 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-103",
+ "batch_id": "B26-0334",
+ "opened": "2026-07-07",
+ "closed": "2026-07-20",
+ "classification": "major",
+ "classification_rationale": "LOD out of limit from room conditions; re-dry restored it; no other effect. Recurrence of DEV-2026-100 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "Granule moisture above limit (LOD 2.59%) on Line 2; drying itself ran as normal.",
+ "investigation": "Drying was normal; granules picked up moisture during a 6.6 h open hold while room RH was 70% (SOP-ENV-010 v1 4.1, 4.2). Dehumidifier fault found.",
+ "root_cause_category": "environmental_conditions",
+ "root_cause_summary": "Drying was normal; granules picked up moisture during a 6.6 h open hold while room RH was 70% (SOP-ENV-010 v1 4.1, 4.2).",
+ "impact": "Granules re-dried once under QA approval; LOD within limit; release tests met.",
+ "related_deviations": [
+  "DEV-2026-100"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-070",
+   "type": "corrective",
+   "action": "Reopen CAPA-26-070: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-08-06",
+   "effectiveness_check": {
+    "criterion": "no RH excursion over 60 min in 3 months",
+    "due": "2026-11-04"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-071",
+   "type": "correction",
+   "action": "Repair the dehumidifier.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-08-06",
+   "effectiveness_check": {
+    "criterion": "no RH excursion over 60 min in 3 months",
+    "due": "2026-11-04"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-072",
+   "type": "preventive",
+   "action": "Add a room RH alarm to the shift report and limit open hold time to 2 h.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-08-06",
+   "effectiveness_check": {
+    "criterion": "no RH excursion over 60 min in 3 months",
+    "due": "2026-11-04"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-ENV-010",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-GRN-001",
+   "version": "v2"
+  }
+ ]
+}

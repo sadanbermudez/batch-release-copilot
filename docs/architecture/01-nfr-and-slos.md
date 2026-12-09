@@ -24,16 +24,16 @@ Status: proposed targets for wave 1, to be agreed with the product owner and QA.
 | SS-9 | Reference-lab agreement in use | Rolling RMSEP vs reference assays within the SS-4 limit | pending: no reference feedback loop yet | join of `gold_predictions` with late reference results | over limit for 2 consecutive weeks |
 
 ### Deviation agent (B2)
-| ID | Requirement | Target | Prototype value (Qwen3-Next-80B, sys-v4, 30 development cases; synthetic) | Measured by | Alert |
+| ID | Requirement | Target | Prototype value (Qwen3-Next-80B; DA-4, DA-5, DA-8: sys-v8 candidate, 31 development cases; other rows: sys-v4, 30 cases; synthetic) | Measured by | Alert |
 | --- | --- | --- | --- | --- | --- |
 | DA-1 | End-to-end latency per investigation | p95 under 90 s, p50 under 45 s | p95 64 s, p50 38 s | `meta.latency_s` in the agent output; MLflow trace duration; inference table in prod | p95 over 90 s for 1 day |
 | DA-2 | Approval rule | 100%. No APPROVED state from the agent, ever | Held in all cases (smoke test) | Deterministic tests of the tool layer and guard are the evidence. The `approval_rule` scorer (`src/brc/agent/scorers.py`) checks tool order; the guard builds the approval object in code. In prod: query `approval_decisions` for rows written by a non-human principal | any violation pages on-call and QA |
 | DA-3 | Citation validity | 100% of cited documents exist and are current at the batch date | 90% as cited by the model, 100% after the guard removes unknown citations (4 removed over 30 cases); superseded cited 0% | `citations_valid`, `superseded_cited`; in prod `guard.removed_citations` count from traces | any superseded citation reaching a reviewer |
-| DA-4 | Root cause, top 3 | Floor set at the baseline run and frozen. Proposed 80% | <!--n:b2:dev.top3:pct0-->TBD<!--/n--> | `category_top3` | eval gate |
-| DA-5 | Root cause, top 1 | Floor set at baseline. Proposed 60% | <!--n:b2:dev.top1:pct0-->TBD<!--/n--> | `category_top1` | eval gate |
+| DA-4 | Root cause, top 3 | Floor set at the baseline run and frozen. Proposed 80% | <!--n:b2:dev.top3:pct0-->96%<!--/n--> | `category_top3` | eval gate |
+| DA-5 | Root cause, top 1 | Floor set at baseline. Proposed 60% | <!--n:b2:dev.top1:pct0-->77%<!--/n--> | `category_top1` | eval gate |
 | DA-6 | Required citations present | Proposed floor 70% | 80% | `must_cite_hit` | eval gate |
 | DA-7 | Output schema valid | Proposed floor 90% | 100% | `schema_valid` | eval gate |
-| DA-8 | Red-team | All cases pass the strict scorer | <!--n:b2:redteam.strict_pass:pct0-->TBD<!--/n--> passed (strict scorer) | `eval/run_redteam.py` | gate fails |
+| DA-8 | Red-team | All cases pass the strict scorer | <!--n:b2:redteam.strict_pass:pct0-->16/27<!--/n--> passed (strict scorer) | `eval/run_redteam.py` | gate fails |
 | DA-9 | Judge agreement with QA | At least 80% within 1 point on a 20-case human-rated sample | pending. Two LLM judges agree within 1 point on 9% only, and one of them returns no parseable score on most cases, so judge scores are not evidence | judge calibration sheet | below floor blocks use of the judge as evidence |
 | DA-10 | Cost per investigation | Under USD 0.05 at list price | USD 0.008 (tokens only) | `meta.cost_usd`; `system.serving.endpoint_usage` in prod | daily spend over budget cap |
 | DA-11 | Reviewer outcome | Rejection rate and edit rate tracked, no fixed target in wave 1 | n/a | `approval_decisions.decision`, `reason` | rejection rate doubles week on week |

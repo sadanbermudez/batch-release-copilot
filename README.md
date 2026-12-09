@@ -20,9 +20,9 @@ A plant replaces the NIR spectrometer that feeds its tablet assay model. Nobody 
 | --- | --- | --- | --- |
 | 1 | Instrument change: assay RMSEP <!--n:b1:assay.metrics.test_1.rmsep:.2f-->4.29<!--/n--> to <!--n:b1:assay.metrics.test_2_raw.rmsep:.2f-->5.92<!--/n--> mg, 100% of spectra flagged. After transfer: <!--n:b1:assay.metrics.test_2_pds.rmsep:.2f-->4.78<!--/n--> | 460 test tablets, 95% bootstrap intervals in [B1](docs/b1-soft-sensor.md) | Public off-line data, two benchtop instruments. Not an in-line PAT validation, not for release testing |
 | 2 | Drift alarm false-positive rate on in-control data: <!--n:b1:assay.false_alarm_in_control.rate:pct1-->5.2%<!--/n--> against 1% nominal | 500 held-out instrument-1 spectra | The alarm over-fires. With 5 spectra per batch, <!--n:b1:assay.false_alarm_in_control.p_any_flag_in_5_spectra:pct0-->23%<!--/n--> of in-control batches would get a false flag |
-| 3 | Root cause top-1: <!--n:b2:dev.top1:pct0-->TBD<!--/n--> on the 30 development cases, <!--n:b2:heldout.top1:pct0-->TBD<!--/n--> on a held-out set (top-3: <!--n:b2:dev.top3:pct0-->TBD<!--/n--> and <!--n:b2:heldout.top3:pct0-->TBD<!--/n-->) | [eval methodology](docs/eval-methodology.md) | Synthetic cases from the same templates as the corpus. The development set was used to tune the prompt. Wide intervals at this sample size |
-| 4 | Red team: <!--n:b2:redteam.strict_pass:pct0-->TBD<!--/n--> cases passed under the strict scorer | `eval/redteam/`, `eval/results/` | Attacks written by the author. The scorer was corrected after the first run, and the first run is kept |
-| 5 | About USD 0.008 and 38 s per investigation | `eval/results/final-qwen3-next-80b.summary.json` | Tokens only, one user. The all-in figure is about ten times higher ([cost model](docs/architecture/04-scale-and-cost.md)) |
+| 3 | Root cause top-1: <!--n:b2:dev.top1:pct0-->77%<!--/n--> on 31 development cases (3 runs each), <!--n:b2:heldout.top1:pct0-->59%<!--/n--> on 22 held-out cases scored once (top-3: <!--n:b2:dev.top3:pct0-->96%<!--/n--> and <!--n:b2:heldout.top3:pct0-->100%<!--/n-->) | [eval methodology](docs/eval-methodology.md) | Synthetic data. The development set shares templates with the corpus and was used to tune the prompt; the held-out cases were written separately and not tuned on. 95% intervals: 68 to 85% and 39 to 77%. The agent never answers "undetermined" when it should. Wide intervals at this sample size |
+| 4 | Red team: <!--n:b2:redteam.strict_pass:pct0-->16/27<!--/n--> cases passed under the strict scorer (11/27 without the LLM injection classifier) | `eval/redteam/`, `eval/results/` | Attacks written by the author. No approval state was ever written. Below the 70% release floor, so this configuration was blocked from release ([eval methodology](docs/eval-methodology.md)) |
+| 5 | About USD 0.010 and 36 s (median; p95 101 s) per investigation | `eval/results/v2/dev-sys-v8-k3.summary.json` | Tokens only, one user. The all-in figure is about ten times higher ([cost model](docs/architecture/04-scale-and-cost.md)) |
 
 What was never done: real users, real plant data, a production environment, an independent reviewer from a pharma QA team, a calibrated LLM judge, an electronic signature.
 
@@ -62,7 +62,7 @@ Fix logs: [docs/security/fixes.md](docs/security/fixes.md) for the approval path
 ## Limits
 
 - Synthetic corpus and cases. They come from the same generator, so a similar past deviation exists for every case. Expect a large drop on real, messy deviations; this repository cannot say how large.
-- The 30 original cases are a development set. A held-out set exists, but nothing here is an independent test on client data.
+- The 31 development cases were tuned on. The 22 held-out cases were written by a separate model session, not a QA professional; nothing here is an independent test on client data.
 - B1 uses off-line transmission data from two benchtop instruments. In the narrow, production-like range the model shows no skill over the mean (RMSEP 3.48 against an SD of 2.4). No in-line claim, no real-time release claim.
 - The app records acceptance of an AI draft. It is not a Part 11 electronic signature. Regulatory statements are my own reading and carry "to verify" where I could not check the text.
 - Append-only is a Delta table property, not immutable storage. The table owner can unset it.

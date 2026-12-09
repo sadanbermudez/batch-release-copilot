@@ -22,3 +22,7 @@ Critical entries (weights, set points, timers) are verified by a second person w
 ## 4.3 Late entries
 
 A late entry is marked as such with the reason.
+
+## 4.4 Corrections
+
+A wrong entry is struck through with a single line so it stays legible, with initials, date and reason. Overwriting or correction fluid is not allowed.

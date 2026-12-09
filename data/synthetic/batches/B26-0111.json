@@ -4,40 +4,40 @@
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
  "line": 1,
- "manufacture_date": "2026-03-17",
+ "manufacture_date": "2025-10-13",
  "equipment": {
   "granulator": "GR-01",
   "dryer": "FB-01",
   "blender": "BL-01",
   "press": "PR-01",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2266",
+   "lot": "API-2236",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 53.0,
+    "d90_um": 55.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5162",
+   "lot": "MCC-5102",
    "supplier": "Brightfield Cellulose",
    "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.1,
+    "moisture_pct": 4.4,
     "moisture_limit_pct": 5.0,
-    "d50_um": 104.0
+    "d50_um": 105.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-967",
+   "lot": "HPC-905",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,67 +46,78 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 60.1,
+   "actual_mean": 60.3,
    "alarms_ack": 0
   },
   "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 1.54,
-  "granule_hold_hours": 1.2,
+  "granule_lod_pct": 1.36,
+  "granule_hold_hours": 0.8,
   "blend": {
-   "time_min": 15,
+   "time_min": 15.5,
    "speed_rpm": 12,
    "timer_second_person_check": true,
-   "uniformity_rsd_pct": 2.4,
-   "sampling_positions_used": 10
+   "uniformity_rsd_pct": 2.7,
+   "sampling_positions_used": 5
   },
   "compression": {
-   "punch_set_id": "PS-12",
-   "punch_set_tablets_total": 792082,
-   "weight_rsd_pct": 1.1,
-   "hardness_kp_mean": 11.1
+   "punch_set_id": "PS-14",
+   "punch_set_tablets_total": 435485,
+   "weight_rsd_pct": 0.8,
+   "hardness_kp_mean": 9.8
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 41,
+  "granulation_room_rh_max_pct": 38,
   "granulation_room_rh_minutes_over_limit": 0,
-  "temp_c_max": 22.6
+  "temp_c_max": 22.2,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
-  "nir_assay_pct_lc_mean": 93.7,
-  "nir_assay_trend": "falling over the batch",
-  "nir_probe": {
-   "window_cleaned_date": "2026-02-21",
-   "batches_since_window_cleaning": 6,
-   "window_inspection_at_start": "not recorded"
+  "nir_assay_pct_lc_mean": 101.1,
+  "nir_assay_trend": "flat",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-10-12",
+   "batches_since_window_cleaning": 1,
+   "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_272",
-   "test_380",
-   "test_084",
-   "test_086",
-   "test_392"
+   "test_172",
+   "test_270",
+   "test_420",
+   "test_417",
+   "test_181"
   ],
-  "hplc_assay_pct_lc": 99.3,
-  "content_uniformity_av": 6.7,
-  "qc_sampling": {
-   "first_result_pct_lc": null,
-   "retest_pct_lc": null,
-   "sample_position": "start, middle, end"
-  }
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 100.2,
+  "content_uniformity_av": 7.0,
+  "dissolution_30min_pct_min_unit": 93,
+  "related_substances_total_pct": 0.32,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-029",
-  "blending": "OP-026",
-  "compression": "OP-025",
-  "nir": "OP-018"
+  "granulation": "OP-025",
+  "blending": "OP-016",
+  "compression": "OP-029",
+  "nir": "OP-028"
  },
  "operator_training_current_version": true,
  "signatures": {
   "second_person_verified_critical_entries": true,
-  "missing_signatures": []
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": "DEV-2026-011"
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-03",
+  "date": "2025-10-27",
+  "comment": ""
+ },
+ "remarks": "No remarks."
 }

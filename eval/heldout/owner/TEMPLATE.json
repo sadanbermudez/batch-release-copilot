@@ -1,0 +1,22 @@
+[
+ {
+  "case_id": "OW-01",
+  "scenario": "What really happened, in 2-5 sentences. Only you and the scorer see this.",
+  "manufacture_date": "2026-06-15",
+  "line": 1,
+  "detected_offset_days": 1,
+  "deviation_description": "What the shop floor or QA wrote when they reported it. Not the root cause.",
+  "batch_overrides": {
+   "process": {"granule_lod_pct": 2.4},
+   "environment": {"granulation_room_rh_max_pct": 61, "granulation_room_rh_minutes_over_limit": 120},
+   "in_process_controls": {"soft_sensor": {"instrument": 1, "n_flagged": 0}},
+   "remarks": "Free text as an operator would write it."
+  },
+  "expected_category": "environmental_conditions",
+  "acceptable_categories": [],
+  "must_cite": ["SOP-ENV-010"],
+  "tags": ["narrative"],
+  "rationale": "Why this is the right answer given the record and the SOP version in force on that date.",
+  "provenance": {"author": "owner (hand-written)", "written": "YYYY-MM-DD", "used_for_tuning": false}
+ }
+]

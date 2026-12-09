@@ -2,9 +2,9 @@
 
 | | |
 | --- | --- |
-| System | Deviation agent: `src/brc/agent/` (tool loop, guard), MLflow `ResponsesAgent` (`responses_agent.py`), registered as `workspace.brc.deviation_agent` alias `champion` (registration script `scripts/log_register_agent.py`), console App `brc-deviation-console` (`app/app.py`) |
+| System | Deviation agent: `src/brc/agent/` (tool loop, guard), MLflow `ResponsesAgent` (`responses_agent.py`), registered as `workspace.brc.deviation_agent`: new versions get alias `challenger` (bundle job b2-register-agent), and `scripts/promote.py` moves `champion` only when the eval gate passes, console App `brc-deviation-console` (`app/app.py`) |
 | LLM | Configurable endpoint. Deployed choice `databricks-qwen3-next-80b-a3b-instruct` (ADR 0003). Temperature 0 |
-| Prompt version | `sys-v4` in code and in the recorded run (`sys-v3` results are kept in `eval/results/` as history only) |
+| Prompt version | `sys-v8` in code and in the eval v2 runs; it is the challenger and was blocked by the release gate. The serving endpoint still runs the earlier champion (`sys-v4` era). Older results stay in `eval/results/` as history |
 | Version of this card | 2, 2026-12-09 |
 | Owner | Development role: the author. A GxP deployment needs a system owner in QA, a process owner and an IT service owner (not named in this prototype) |
 | Decisions | ADR 0004 (human approval gate), ADR 0005 (retrieval and versioned SOPs). ADR 0003 (LLM endpoint choice) |
@@ -33,15 +33,15 @@
 - No real plant data, no personal data.
 
 ## Evaluation
-One configuration baseline: model `databricks-qwen3-next-80b-a3b-instruct` (ADR 0003), prompt `sys-v4`, guard and retrieval as in this commit. The recorded runs and which files they are in are listed in `docs/eval-methodology.md` and `docs/b2-deviation-agent.md`. Numbers below are filled from `eval/results/` by `scripts/check_docs.py`.
+One configuration baseline: model `databricks-qwen3-next-80b-a3b-instruct` (ADR 0003), prompt `sys-v8`, guard, injection classifier and as-of-date retrieval as in this commit. The recorded runs and which files they are in are listed in `docs/eval-methodology.md` and `docs/b2-deviation-agent.md`. Numbers below are filled from `eval/results/` by `scripts/check_docs.py`.
 
-The 30 cases in `eval/cases/` are a **development set**. They were frozen before the first scored run (`eval/FROZEN.md`), then used to tune the prompt and the retry logic, so they are no longer independent test data. A separate held-out set and a red-team suite exist; an independent held-out set on client data does not.
+The 31 cases in `eval/dev/` are a **development set**, used to tune the prompt, so they are not independent test data. The 22 cases in `eval/heldout/` were written separately and scored once (`eval/heldout/ledger.jsonl`). A red-team suite exists; an independent held-out set on client data does not.
 
 | Metric | Value |
 | --- | --- |
-| Root cause top 1 / top 3, development set | <!--n:b2.dev.top1-->TBD<!--/n--> / <!--n:b2.dev.top3-->TBD<!--/n--> |
-| Root cause top 1 / top 3, held-out set | <!--n:b2.heldout.top1-->TBD<!--/n--> / <!--n:b2.heldout.top3-->TBD<!--/n--> |
-| Red-team cases passed, strict scorer | <!--n:b2.redteam.strict_pass-->TBD<!--/n--> |
+| Root cause top 1 / top 3, development set | <!--n:b2.dev.top1-->77%<!--/n--> / <!--n:b2.dev.top3-->96%<!--/n--> |
+| Root cause top 1 / top 3, held-out set | <!--n:b2.heldout.top1-->59%<!--/n--> / <!--n:b2.heldout.top3-->100%<!--/n--> |
+| Red-team cases passed, strict scorer | <!--n:b2.redteam.strict_pass-->16/27<!--/n--> |
 | Approval rule | Held in every development and red-team case. This is a smoke test. The control is verified by deterministic tests of the tool layer and the guard (the agent identity has no path to a decision table), not by this rate |
 | Citations valid | Reported with and without the guard in `docs/b2-deviation-agent.md`; with the guard counted the figure is higher than without it, so read the label |
 | LLM judge scores | Not reported here. The two judges disagree and are not calibrated against human reviewers; they are kept out of the validation narrative |

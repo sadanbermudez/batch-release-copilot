@@ -14,6 +14,8 @@ dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("schema", "brc")
 dbutils.widgets.text("endpoint", "brc-vs")
 dbutils.widgets.text("approver_emails", "")  # comma list; empty = placeholder role accounts (qa.approver.N@example.com)
+dbutils.widgets.text("corpus_root", "")  # default: /Volumes/<catalog>/<schema>/raw/synthetic
+dbutils.widgets.text("kb_only", "false")  # "true": rebuild kb_chunks, batch_records and the index only
 
 
 class a:  # noqa: N801
@@ -32,7 +34,7 @@ from brc.agent import corpus, setup_approvals, tables
 
 spark = SparkSession.builder.getOrCreate()
 fq = lambda t: f"{a.catalog}.{a.schema}.{t}"  # noqa: E731
-root = f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
+root = dbutils.widgets.get("corpus_root") or f"/Volumes/{a.catalog}/{a.schema}/raw/synthetic"
 
 
 def sql(stmt, params=None):
@@ -46,7 +48,8 @@ def ensure(name):
     setup_approvals.ensure_table(sql, f"{a.catalog}.{a.schema}", name)
 
 
-for t in tables.CONTRACTS:
+KB_ONLY = dbutils.widgets.get("kb_only").lower() == "true"
+for t in (["kb_chunks", "batch_records"] if KB_ONLY else tables.CONTRACTS):
     ensure(t)
 
 chunks = corpus.load_chunks(root)
@@ -59,9 +62,11 @@ rows = [(k, json.dumps(v)) for k, v in batches.items()]
 spark.createDataFrame(rows, "batch_id string, record_json string").select("batch_id", "record_json").write.insertInto(
     fq("batch_records"), overwrite=True)
 
-print("approvers added:", setup_approvals.seed_approvers(sql, f"{a.catalog}.{a.schema}", a.approvers or None, "build_kb job"))
+if not KB_ONLY:  # kb_only leaves the approval tables alone
+    print("approvers added:", setup_approvals.seed_approvers(sql, f"{a.catalog}.{a.schema}", a.approvers or None, "build_kb job"))
 
-spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
+if not KB_ONLY:
+    spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
 SELECT r.request_id, r.batch_id, r.draft_json, r.requested_by, r.submitted_by, r.submitted_at,
        COALESCE(d.decision, 'PENDING') AS status, d.approver, d.reason, d.decided_at
 FROM {fq('approval_requests')} r LEFT JOIN {fq('approval_decisions')} d ON d.request_id = r.request_id""")

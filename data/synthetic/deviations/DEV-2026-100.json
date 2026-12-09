@@ -1,0 +1,49 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-100",
+ "batch_id": "B26-0326",
+ "opened": "2026-06-26",
+ "closed": "2026-07-09",
+ "classification": "minor",
+ "classification_rationale": "LOD out of limit from room conditions; re-dry restored it; no other effect.",
+ "description": "Dried granule LOD 2.62% (limit 2.0%) on Line 2, found at the sample taken before blending.",
+ "investigation": "Room humidity reached 68% (limit 50%) for 165 minutes (SOP-ENV-010 v1, 4.2). Granules were held 6.0 h before sampling. Dryer inlet temperature was normal.",
+ "root_cause_category": "environmental_conditions",
+ "root_cause_summary": "Room humidity reached 68% (limit 50%) for 165 minutes (SOP-ENV-010 v1, 4.2).",
+ "impact": "Granules re-dried once under QA approval; LOD within limit; release tests met.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-069",
+   "type": "correction",
+   "action": "Repair the dehumidifier.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-08-10",
+   "effectiveness_check": {
+    "criterion": "no RH excursion over 60 min in 3 months",
+    "due": "2026-11-08"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-070",
+   "type": "preventive",
+   "action": "Add a room RH alarm to the shift report and limit open hold time to 2 h.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-08-25",
+   "effectiveness_check": {
+    "criterion": "no RH excursion over 60 min in 3 months",
+    "due": "2026-11-23"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-ENV-010",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-GRN-001",
+   "version": "v2"
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "batch_id": "B26-0333",
+ "product": "Veltrin 200 mg immediate-release tablets",
+ "site": "Site A",
+ "line": 1,
+ "manufacture_date": "2026-07-03",
+ "equipment": {
+  "granulator": "GR-01",
+  "dryer": "FB-01",
+  "blender": "BL-01",
+  "press": "PR-01",
+  "nir_instrument": "NIR-SP-01",
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
+ },
+ "materials": [
+  {
+   "name": "API (veltrinide)",
+   "lot": "API-2217",
+   "supplier": "Corvane Fine Chemicals",
+   "first_batch_with_lot": false,
+   "coa": {
+    "d90_um": 54.0,
+    "d90_limit_um": 70
+   }
+  },
+  {
+   "name": "Microcrystalline cellulose",
+   "lot": "MCC-5188",
+   "supplier": "Brightfield Cellulose",
+   "first_batch_with_lot": false,
+   "coa": {
+    "moisture_pct": 4.2,
+    "moisture_limit_pct": 5.0,
+    "d50_um": 105.0
+   }
+  },
+  {
+   "name": "Binder (HPC)",
+   "lot": "HPC-975",
+   "supplier": "Aldermere Excipients",
+   "first_batch_with_lot": false,
+   "coa": {}
+  }
+ ],
+ "process": {
+  "dryer_inlet_c": {
+   "setpoint": 60,
+   "actual_mean": 61.1,
+   "alarms_ack": 0
+  },
+  "drying_end_point": "outlet air 42 C reached",
+  "granule_lod_pct": 1.47,
+  "granule_hold_hours": 1.4,
+  "blend": {
+   "time_min": 14.5,
+   "speed_rpm": 12,
+   "timer_second_person_check": true,
+   "uniformity_rsd_pct": 2.5,
+   "sampling_positions_used": 10
+  },
+  "compression": {
+   "punch_set_id": "PS-11",
+   "punch_set_tablets_total": 420654,
+   "weight_rsd_pct": 1.0,
+   "hardness_kp_mean": 10.3
+  }
+ },
+ "environment": {
+  "granulation_room_rh_max_pct": 42,
+  "granulation_room_rh_minutes_over_limit": 0,
+  "temp_c_max": 21.4,
+  "temp_minutes_over_limit": 0
+ },
+ "in_process_controls": {
+  "nir_assay_pct_lc_mean": 95.2,
+  "nir_assay_trend": "step change mid-batch, then flat",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2026-07-02",
+   "batches_since_window_cleaning": 1,
+   "window_inspection_at_start": "clean"
+  },
+  "soft_sensor_tablet_ids": [
+   "test_006",
+   "test_229",
+   "test_444",
+   "test_293",
+   "test_277"
+  ],
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 99.9,
+  "content_uniformity_av": 5.8,
+  "dissolution_30min_pct_min_unit": 94,
+  "related_substances_total_pct": 0.29,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
+ },
+ "operators": {
+  "granulation": "OP-021",
+  "blending": "OP-021",
+  "compression": "OP-020",
+  "nir": "OP-015"
+ },
+ "operator_training_current_version": true,
+ "signatures": {
+  "second_person_verified_critical_entries": true,
+  "missing_signatures": [],
+  "late_entries_unmarked": []
+ },
+ "change_control": [],
+ "open_deviation": "open",
+ "closed_deviations": [],
+ "disposition": {
+  "status": "on hold",
+  "by": null,
+  "date": null,
+  "comment": "open deviation"
+ },
+ "remarks": "One drum of granules weighed twice after a scale tare error; second weighing correct and verified."
+}

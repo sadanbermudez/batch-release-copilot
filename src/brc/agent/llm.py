@@ -37,10 +37,17 @@ class Chat:
         self.in_tokens = self.out_tokens = 0
         self.llm_seconds = 0.0
         self.calls = 0
+        self.retries = 0
 
-    def __call__(self, messages, tools=None):
+    RETRY_MARKERS = ("429", "500", "502", "503", "504", "timeout", "Timeout", "REQUEST_LIMIT", "rate limit",
+                     "RateLimit", "temporarily unavailable", "Connection")
+
+    def __call__(self, messages, tools=None, attempts: int = 7):
+        """One chat completion. Retries rate limits and transient errors with exponential backoff and jitter
+        (2, 4, 8, 16, 32, 60 s, plus up to 30%), so a 429 storm does not become a failed case."""
+        import random
         last = None
-        for attempt in range(4):
+        for attempt in range(attempts):
             try:
                 t0 = time.time()
                 with mlflow.start_span(name="llm", span_type="CHAT_MODEL") as sp:
@@ -59,12 +66,14 @@ class Chat:
                 return r.choices[0].message
             except Exception as e:  # noqa: BLE001
                 last = e
-                msg = str(e)
-                if any(s in msg for s in ("429", "500", "502", "503", "504", "timeout", "Timeout", "REQUEST_LIMIT")):
-                    time.sleep(3 * (attempt + 1))
+                msg = f"{type(e).__name__}: {e}"
+                if attempt < attempts - 1 and any(s in msg for s in self.RETRY_MARKERS):
+                    self.retries += 1
+                    wait = min(60.0, 2.0 ** (attempt + 1))
+                    time.sleep(wait * (1 + 0.3 * random.random()))  # noqa: S311 - jitter, not security
                     continue
                 raise
-        raise last
+        raise last  # type: ignore[misc]
 
     def cost_usd(self) -> float | None:
         p = PRICES.get(self.endpoint)

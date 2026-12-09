@@ -1,0 +1,45 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-108",
+ "batch_id": "B26-0343",
+ "opened": "2026-07-15",
+ "closed": "2026-07-29",
+ "classification": "minor",
+ "classification_rationale": "Short excursion, no effect on any measured attribute.",
+ "description": "Granulation suite temperature reached 26.0 C (limit 25 C) for 75 minutes on Line 1.",
+ "investigation": "Suite temperature 26.0 C for 75 minutes (limit 25 C, SOP-ENV-010 v1, 4.1). Granule LOD, IPC and release tests normal. HVAC set point drift corrected.",
+ "root_cause_category": "environmental_conditions",
+ "root_cause_summary": "Suite temperature 26.0 C for 75 minutes (limit 25 C, SOP-ENV-010 v1, 4.1).",
+ "impact": "No impact: LOD, IPC and release tests normal.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-075",
+   "type": "correction",
+   "action": "Reset the HVAC temperature set point.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-09-13",
+   "effectiveness_check": {
+    "criterion": "no temperature excursion in 3 months",
+    "due": "2026-12-12"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-076",
+   "type": "preventive",
+   "action": "Review HVAC set point drift monthly.",
+   "owner_role": "Facilities lead, HVAC",
+   "due": "2026-09-13",
+   "effectiveness_check": {
+    "criterion": "no temperature excursion in 3 months",
+    "due": "2026-12-12"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-ENV-010",
+   "version": "v1"
+  }
+ ]
+}

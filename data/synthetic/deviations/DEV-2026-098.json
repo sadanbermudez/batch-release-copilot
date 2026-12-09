@@ -1,0 +1,58 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2026-098",
+ "batch_id": "B26-0318",
+ "opened": "2026-06-16",
+ "closed": "2026-06-26",
+ "classification": "major",
+ "classification_rationale": "Hardness IPC out of limit, dissolution in specification after enhanced testing. Recurrence of DEV-2026-079 within 12 months (SOP-DEV-007 5.4): earlier CAPA not effective.",
+ "description": "Hardness drifted high (13.6 kp) in a batch with unchanged compression force and a normal NIR assay.",
+ "investigation": "First batch on MCC lot MCC-5212 (finer, moister than usual per CoA). No flag to production and no enhanced IPC on the first-lot batch, against SOP-MAT-009 v2 6.1 and 6.2.",
+ "root_cause_category": "raw_material_variability",
+ "root_cause_summary": "First batch on MCC lot MCC-5212 (finer, moister than usual per CoA).",
+ "impact": "Dissolution tested on 12 extra units: all above Q. Batch released with QP comment.",
+ "related_deviations": [
+  "DEV-2026-079"
+ ],
+ "capa": [
+  {
+   "capa_id": "CAPA-26-056",
+   "type": "corrective",
+   "action": "Reopen CAPA-26-056: the recurrence shows it was not effective.",
+   "owner_role": "QA operations lead",
+   "due": "2026-07-16",
+   "effectiveness_check": {
+    "criterion": "next 3 new lots flagged and enhanced IPC done",
+    "due": "2026-10-14"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-067",
+   "type": "preventive",
+   "action": "Make enhanced IPC for first-lot batches a step in the electronic record.",
+   "owner_role": "MSAT process engineer",
+   "due": "2026-07-31",
+   "effectiveness_check": {
+    "criterion": "next 3 new lots flagged and enhanced IPC done",
+    "due": "2026-10-29"
+   }
+  },
+  {
+   "capa_id": "CAPA-26-068",
+   "type": "corrective",
+   "action": "Flag lots within 10% of a CoA limit to production automatically from the LIMS.",
+   "owner_role": "Materials QA specialist",
+   "due": "2026-09-14",
+   "effectiveness_check": {
+    "criterion": "next 3 new lots flagged and enhanced IPC done",
+    "due": "2026-12-13"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-MAT-009",
+   "version": "v2"
+  }
+ ]
+}

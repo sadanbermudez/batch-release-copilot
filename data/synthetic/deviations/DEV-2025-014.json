@@ -1,0 +1,49 @@
+{
+ "notice": "SYNTHETIC \u2014 created for demonstration. Fictional company, product and data.",
+ "dev_id": "DEV-2025-014",
+ "batch_id": "B26-0118",
+ "opened": "2025-10-24",
+ "closed": "2025-11-15",
+ "classification": "major",
+ "classification_rationale": "Process step outside limits and confirmed CU OOS.",
+ "description": "Content uniformity AV 17.7 (limit 15) on Line 2; materials were the usual lots.",
+ "investigation": "Short blend (10 min) with no second-person timer check (SOP-BLD-005 v1 4.1). System causes: the check is not a hard step in the record and training on the current version was missing (SOP-TRN-013 v1 4.1).",
+ "root_cause_category": "operator_procedure_error",
+ "root_cause_summary": "Short blend (10 min) with no second-person timer check (SOP-BLD-005 v1 4.1).",
+ "impact": "Content uniformity OOS confirmed in phase II. Batch rejected.",
+ "related_deviations": [],
+ "capa": [
+  {
+   "capa_id": "CAPA-25-008",
+   "type": "preventive",
+   "action": "Add a blender interlock at 14 minutes.",
+   "owner_role": "Engineering lead, tooling and presses",
+   "due": "2025-12-23",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2026-03-23"
+   }
+  },
+  {
+   "capa_id": "CAPA-25-009",
+   "type": "corrective",
+   "action": "Block operators without current-version training in the scheduling system.",
+   "owner_role": "Training coordinator",
+   "due": "2025-12-08",
+   "effectiveness_check": {
+    "criterion": "no blend-time deviation in 6 months; timer check signed on 100% of batches",
+    "due": "2026-03-08"
+   }
+  }
+ ],
+ "references": [
+  {
+   "doc_id": "SOP-BLD-005",
+   "version": "v1"
+  },
+  {
+   "doc_id": "SOP-TRN-013",
+   "version": "v1"
+  }
+ ]
+}

@@ -3,41 +3,41 @@
  "batch_id": "B26-0153",
  "product": "Veltrin 200 mg immediate-release tablets",
  "site": "Site A",
- "line": 2,
- "manufacture_date": "2026-11-15",
+ "line": 1,
+ "manufacture_date": "2025-12-02",
  "equipment": {
-  "granulator": "GR-02",
-  "dryer": "FB-02",
-  "blender": "BL-02",
-  "press": "PR-02",
+  "granulator": "GR-01",
+  "dryer": "FB-01",
+  "blender": "BL-01",
+  "press": "PR-01",
   "nir_instrument": "NIR-SP-01",
-  "nir_mode": "in-line, press feed frame"
+  "nir_mode": "at-line transmission, benchtop spectrometer in the press booth, 5 tablets per batch"
  },
  "materials": [
   {
    "name": "API (veltrinide)",
-   "lot": "API-2298",
+   "lot": "API-2203",
    "supplier": "Corvane Fine Chemicals",
    "first_batch_with_lot": false,
    "coa": {
-    "d90_um": 55.0,
+    "d90_um": 51.0,
     "d90_limit_um": 70
    }
   },
   {
    "name": "Microcrystalline cellulose",
-   "lot": "MCC-5101",
+   "lot": "MCC-5107",
    "supplier": "Brightfield Cellulose",
    "first_batch_with_lot": false,
    "coa": {
-    "moisture_pct": 4.1,
+    "moisture_pct": 4.5,
     "moisture_limit_pct": 5.0,
-    "d50_um": 104.0
+    "d50_um": 97.0
    }
   },
   {
    "name": "Binder (HPC)",
-   "lot": "HPC-978",
+   "lot": "HPC-930",
    "supplier": "Aldermere Excipients",
    "first_batch_with_lot": false,
    "coa": {}
@@ -46,67 +46,78 @@
  "process": {
   "dryer_inlet_c": {
    "setpoint": 60,
-   "actual_mean": 59.8,
+   "actual_mean": 59.4,
    "alarms_ack": 0
   },
   "drying_end_point": "outlet air 42 C reached",
-  "granule_lod_pct": 2.59,
-  "granule_hold_hours": 5.7,
+  "granule_lod_pct": 1.58,
+  "granule_hold_hours": 0.9,
   "blend": {
    "time_min": 15,
    "speed_rpm": 12,
    "timer_second_person_check": true,
-   "uniformity_rsd_pct": 3.0,
-   "sampling_positions_used": 10
+   "uniformity_rsd_pct": 3.4,
+   "sampling_positions_used": 5
   },
   "compression": {
-   "punch_set_id": "PS-22",
-   "punch_set_tablets_total": 732229,
-   "weight_rsd_pct": 0.9,
-   "hardness_kp_mean": 10.2
+   "punch_set_id": "PS-13",
+   "punch_set_tablets_total": 395958,
+   "weight_rsd_pct": 1.1,
+   "hardness_kp_mean": 10.6
   }
  },
  "environment": {
-  "granulation_room_rh_max_pct": 65,
-  "granulation_room_rh_minutes_over_limit": 97,
-  "temp_c_max": 21.3
+  "granulation_room_rh_max_pct": 36,
+  "granulation_room_rh_minutes_over_limit": 0,
+  "temp_c_max": 21.6,
+  "temp_minutes_over_limit": 0
  },
  "in_process_controls": {
-  "nir_assay_pct_lc_mean": 100.1,
+  "nir_assay_pct_lc_mean": 99.7,
   "nir_assay_trend": "flat",
-  "nir_probe": {
-   "window_cleaned_date": "2026-11-15",
+  "nir_tablet_holder": {
+   "window_cleaned_date": "2025-12-02",
    "batches_since_window_cleaning": 0,
    "window_inspection_at_start": "clean"
   },
   "soft_sensor_tablet_ids": [
-   "test_421",
-   "test_411",
-   "test_126",
-   "test_259",
-   "test_059"
+   "test_147",
+   "test_432",
+   "test_027",
+   "test_436",
+   "test_222"
   ],
-  "hplc_assay_pct_lc": 98.7,
-  "content_uniformity_av": 4.3,
-  "qc_sampling": {
-   "first_result_pct_lc": null,
-   "retest_pct_lc": null,
-   "sample_position": "start, middle, end"
-  }
+  "enhanced_ipc_done": null
+ },
+ "qc_release_tests": {
+  "assay_pct_lc": 100.2,
+  "content_uniformity_av": 4.1,
+  "dissolution_30min_pct_min_unit": 91,
+  "related_substances_total_pct": 0.25,
+  "sample_positions": "start, middle, end",
+  "oos": [],
+  "oot": null
  },
  "operators": {
-  "granulation": "OP-018",
-  "blending": "OP-020",
-  "compression": "OP-027",
-  "nir": "OP-025"
+  "granulation": "OP-016",
+  "blending": "OP-014",
+  "compression": "OP-025",
+  "nir": "OP-026"
  },
  "operator_training_current_version": true,
  "signatures": {
   "second_person_verified_critical_entries": true,
-  "missing_signatures": []
+  "missing_signatures": [],
+  "late_entries_unmarked": []
  },
  "change_control": [],
- "release_status": "released",
- "remarks": "No remarks.",
- "open_deviation": null
+ "open_deviation": null,
+ "closed_deviations": [],
+ "disposition": {
+  "status": "released",
+  "by": "QP-02",
+  "date": "2025-12-17",
+  "comment": ""
+ },
+ "remarks": "No remarks."
 }
