@@ -61,6 +61,9 @@ sdf.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(
 summary = out.groupby("instrument").agg(
     n=("tablet_id", "size"),
     flag_rate_99=("drift_flag_99", "mean"),
-    rmsep=("assay_pred", lambda s: float(np.sqrt(np.mean((s - out.loc[s.index, "assay_ref"]) ** 2)))),
+    rmsep=(
+        "assay_pred",
+        lambda s: float(np.sqrt(np.mean((s - out.loc[s.index, "assay_ref"]) ** 2))),
+    ),
 )
 print(summary)
