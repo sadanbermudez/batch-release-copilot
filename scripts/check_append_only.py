@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("BRC_PROFILE", "brc")
-os.environ["PATH"] = r"<home>\tools\databricks-cli" + os.pathsep + os.environ["PATH"]
+if os.environ.get("DATABRICKS_CLI_DIR"):  # optional: directory that holds the databricks CLI
+    os.environ["PATH"] = os.environ["DATABRICKS_CLI_DIR"] + os.pathsep + os.environ["PATH"]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from brc.agent.backends import DatabricksBackend  # noqa: E402
 from brc.agent.tables import APPEND_ONLY, check_history  # noqa: E402
