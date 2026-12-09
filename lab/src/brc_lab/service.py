@@ -113,7 +113,11 @@ class LabService:
         if not res["ok"]:
             self._audit("run_plan", {"plan_id": plan_id}, "REFUSED", "revalidation failed")
             return {"status": "refused", "reason": "plan no longer valid", "errors": res["errors"]}
-        self.approvals.consume(request_id)                     # single use, even if the run faults
+        try:
+            self.approvals.claim(request_id)       # atomic single use (H3), even if the run faults
+        except ApprovalError as e:
+            self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, "REFUSED", str(e))
+            return {"status": "refused", "reason": str(e)}
         run_id = "run-" + secrets.token_hex(4)
         run = {"run_id": run_id, "plan_id": plan_id, "request_id": request_id, "status": "running",
                "started_at": time.time()}

@@ -182,3 +182,52 @@ def test_h2_edit_with_hash_field_rewritten_also_refuses(svc, bench):
     out = svc.run_plan(pid, rid)
     assert out["status"] == "refused" and "different plan" in out["reason"]
     assert bench.handler_sim.dispense_count == 0
+
+
+# --- F2 / H3: single-use approval is atomic ------------------------------------------------------
+def test_h3_concurrent_run_plan_on_one_approval_runs_exactly_once(svc, bench):
+    import threading
+    import time as _t
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    orig = svc.bench.execute_transfers
+
+    def slow(*a, **k):                      # widen the check-then-act window
+        _t.sleep(0.3)
+        return orig(*a, **k)
+    svc.bench.execute_transfers = slow
+    n, results, barrier = 8, [], threading.Barrier(8)
+
+    def worker():
+        barrier.wait()
+        results.append(svc.run_plan(pid, rid))
+    ts = [threading.Thread(target=worker) for _ in range(n)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    statuses = sorted(r["status"] for r in results)
+    assert statuses.count("done") == 1, statuses
+    assert statuses.count("refused") == n - 1
+    assert all("already used" in r["reason"] for r in results if r["status"] == "refused")
+    assert bench.handler_sim.dispense_count == len(svc._load_plan(pid)["transfers"])
+
+
+def test_h3_claim_is_exclusive_across_processes(tmp_path):
+    import multiprocessing as mp
+
+    from brc_lab.approvals import ApprovalStore
+    ApprovalStore(tmp_path)                               # creates dirs
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(6) as pool:
+        wins = pool.map(_claim_in_process, [str(tmp_path)] * 6)
+    assert sum(wins) == 1
+
+
+def _claim_in_process(root):
+    from pathlib import Path
+
+    from brc_lab.approvals import ApprovalError, ApprovalStore
+    try:
+        ApprovalStore(Path(root)).claim("req-aaaa0001")
+        return 1
+    except ApprovalError:
+        return 0

@@ -74,7 +74,7 @@ class ApprovalStore:
     def check_for_run(self, request_id: str, plan_id: str, plan_hash: str) -> dict:
         """Raise ApprovalError unless the record authorises exactly this plan, now."""
         r = self.load(request_id)
-        if r["status"] == "consumed":
+        if r["status"] == "consumed" or self._claim_path(request_id).exists():
             raise ApprovalError("approval already used (single-use)")
         if r["status"] != "approved":
             raise ApprovalError(f"request is {r['status']}, not approved")
@@ -90,12 +90,23 @@ class ApprovalStore:
             raise ApprovalError("approval expired")
         return r
 
-    def consume(self, request_id: str):
-        r = self.load(request_id)
-        r["status_before_consume"] = r["status"]
-        r["status"] = "consumed"
-        r["consumed_at"] = self.clock()
-        self._write(r)
+    def claim(self, request_id: str):
+        """Atomically take the single use of an approval (H3).
+
+        O_CREAT|O_EXCL on a claim file is atomic on the local filesystem: of N concurrent callers
+        (threads or processes) exactly one succeeds, the rest get ApprovalError. The claim is never
+        released, so a fault during the run still burns the approval.
+        """
+        path = self._claim_path(request_id)
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            raise ApprovalError("approval already used (single-use)") from None
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps({"request_id": request_id, "claimed_at": self.clock(), "pid": os.getpid()}))
+
+    def _claim_path(self, request_id: str) -> Path:
+        return self._path(request_id).with_suffix(".claimed")
 
     # --- human side -----------------------------------------------------
     def decide(self, request_id: str, approver_id: str, approve: bool, reason: str = "") -> dict:
