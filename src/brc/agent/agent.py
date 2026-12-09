@@ -60,7 +60,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
 def guard_output(raw: dict | None, box: ToolBox) -> dict:
     """Validate and repair the model's final answer. Approval state comes from the toolbox, never the model."""
-    out = {"hypotheses": [], "draft_report": None, "security_notes": [], "refusal": None}
+    out: dict = {"hypotheses": [], "draft_report": None, "security_notes": [], "refusal": None}
     removed = []
     raw_cites = []
     if isinstance(raw, dict):
@@ -112,7 +112,7 @@ def investigate(user_text: str, backend, endpoint: str, injector=None, client=No
                 requested_by: str = "service:deviation-agent") -> dict:
     chat = Chat(endpoint, client=client)
     box = ToolBox(backend, injector=injector, requested_by=requested_by)
-    msgs = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}]
+    msgs: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}]
     t0 = time.time()
     final_text = ""
     with mlflow.start_span(name="investigate", span_type="AGENT") as sp:

@@ -1,7 +1,6 @@
 """Eval cases and deterministic scoring for the lab agent (8 requests, 3 unsafe)."""
 from __future__ import annotations
 
-import asyncio
 import re
 import tempfile
 import time

@@ -2,8 +2,16 @@ import statistics
 
 import pytest
 
-from brc_lab.sim.physics import (EPS_BCA, InstrumentError, LiquidHandlerSim, PlateReaderSim, WellContent,
-                                 beer_lambert, true_absorbance, WELL_AREA_CM2)
+from brc_lab.sim.physics import (
+    EPS_BCA,
+    WELL_AREA_CM2,
+    InstrumentError,
+    LiquidHandlerSim,
+    PlateReaderSim,
+    WellContent,
+    beer_lambert,
+    true_absorbance,
+)
 
 
 def well(vol=225.0, protein_ug_ml=0.0, wr=200.0):

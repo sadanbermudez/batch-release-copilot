@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
 
-    from typing import Iterable, Optional
+    from collections.abc import Iterable
 
     from liquidhandler_types import ExportPlate_Responses, NewPlate_Responses, Recover_Responses, RunTransfers_Responses
     from sila2.client import ClientMetadataInstance, ClientUnobservableProperty
@@ -31,27 +31,27 @@ class LiquidHandlerClient:
     JSON of the loaded sources with remaining volume (protein concentrations are not exposed)
     """
 
-    def NewPlate(self, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None) -> NewPlate_Responses:
+    def NewPlate(self, *, metadata: Iterable[ClientMetadataInstance] | None = None) -> NewPlate_Responses:
         """
         Place a fresh empty 96-well plate on the deck.
         """
         ...
 
     def RunTransfers(
-        self, TransfersJson: str, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None
+        self, TransfersJson: str, *, metadata: Iterable[ClientMetadataInstance] | None = None
     ) -> RunTransfers_Responses:
         """
         Execute transfers given as JSON [{source, well, volume_ul}, ...] in order; stops at first error.
         """
         ...
 
-    def ExportPlate(self, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None) -> ExportPlate_Responses:
+    def ExportPlate(self, *, metadata: Iterable[ClientMetadataInstance] | None = None) -> ExportPlate_Responses:
         """
         Return the plate contents as JSON (for LoadPlate on the reader).
         """
         ...
 
-    def Recover(self, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None) -> Recover_Responses:
+    def Recover(self, *, metadata: Iterable[ClientMetadataInstance] | None = None) -> Recover_Responses:
         """
         Clear an error state.
         """

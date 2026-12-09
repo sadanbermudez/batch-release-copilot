@@ -21,6 +21,7 @@ def test_kmer_shape_and_normalised():
 def test_esm_embedding_shape_and_padding_invariance():
     import pytest
     from transformers import AutoModel  # noqa: F401
+
     from brc_discovery.features import esm_embed
     try:
         a = esm_embed([H, H[:40]], batch_size=2)

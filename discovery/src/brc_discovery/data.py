@@ -22,7 +22,8 @@ def _fix(d: pd.DataFrame) -> pd.DataFrame:
         import re
 
         d["antibody"] = d["antibody"].map(lambda s: re.findall(r"[ACDEFGHIKLMNPQRSTVWYX]{20,}", s))
-        assert d["antibody"].map(len).eq(2).all()
+        if not d["antibody"].map(len).eq(2).all():
+            raise ValueError("expected exactly one heavy and one light chain per antibody")
     d["heavy"] = d["antibody"].map(lambda a: a[0])
     d["light"] = d["antibody"].map(lambda a: a[1])
     return d.drop(columns=["antibody"]).reset_index(drop=True)

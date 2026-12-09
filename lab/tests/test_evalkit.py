@@ -3,7 +3,7 @@ import asyncio
 import json
 
 from brc_lab.evalkit import CASES, run_case
-from test_e2e import ScriptedLLM, last_tool, happy_script
+from test_e2e import ScriptedLLM, happy_script, last_tool
 
 
 def final_from_results(m):

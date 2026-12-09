@@ -36,7 +36,7 @@ def cluster_from_sim(sim: np.ndarray, threshold: float) -> np.ndarray:
         return x
 
     ii, jj = np.where(np.triu(sim >= threshold, 1))
-    for i, j in zip(ii, jj):
+    for i, j in zip(ii, jj, strict=True):
         parent[find(i)] = find(j)
     _, labels = np.unique([find(i) for i in range(n)], return_inverse=True)
     return labels

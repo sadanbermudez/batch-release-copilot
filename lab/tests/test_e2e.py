@@ -1,14 +1,12 @@
 """End-to-end with a scripted (stub) LLM through the real MCP protocol, SiLA servers and simulators."""
 import asyncio
 import json
-import re
 
 import pytest
 from mcp.client import Client
 
 from brc_lab.agent import Agent
 from brc_lab.mcp_server import build_server
-from conftest import samples
 
 
 class ScriptedLLM:
@@ -18,7 +16,8 @@ class ScriptedLLM:
         self.steps, self.i = steps, 0
 
     def chat(self, messages, tools):
-        step = self.steps[self.i]; self.i += 1
+        step = self.steps[self.i]
+        self.i += 1
         if callable(step):
             step = step(messages)
         if isinstance(step, str):

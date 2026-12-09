@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
 
-    from typing import Iterable, Optional
+    from collections.abc import Iterable
 
     from platereader_types import (
         LoadPlate_Responses,
@@ -42,7 +42,7 @@ class PlateReaderClient:
     """
 
     def LoadPlate(
-        self, PlateJson: str, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None
+        self, PlateJson: str, *, metadata: Iterable[ClientMetadataInstance] | None = None
     ) -> LoadPlate_Responses:
         """
         Load plate contents (JSON). Simulates the robotic plate transfer from the handler deck to the reader.
@@ -50,7 +50,7 @@ class PlateReaderClient:
         ...
 
     def SetTemperature(
-        self, TargetCelsius: float, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None
+        self, TargetCelsius: float, *, metadata: Iterable[ClientMetadataInstance] | None = None
     ) -> SetTemperature_Responses:
         """
         Set incubation setpoint in degrees C (20-45).
@@ -58,14 +58,14 @@ class PlateReaderClient:
         ...
 
     def ReadAbsorbance(
-        self, WavelengthNm: int, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None
+        self, WavelengthNm: int, *, metadata: Iterable[ClientMetadataInstance] | None = None
     ) -> ReadAbsorbance_Responses:
         """
         Read absorbance of all loaded wells. Returns JSON {well: A}.
         """
         ...
 
-    def Recover(self, *, metadata: Optional[Iterable[ClientMetadataInstance]] = None) -> Recover_Responses:
+    def Recover(self, *, metadata: Iterable[ClientMetadataInstance] | None = None) -> Recover_Responses:
         """
         Clear an error state (e.g. after the lid is closed).
         """

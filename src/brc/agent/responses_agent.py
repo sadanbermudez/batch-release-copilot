@@ -14,18 +14,18 @@ class DeviationAgent(ResponsesAgent):
         self.endpoint = os.environ.get("BRC_LLM_ENDPOINT", "databricks-gpt-oss-120b")
         self._backend = None
 
-    def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:
+    def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:  # type: ignore[override]
         if self._backend is None:
             self._backend = default_backend()
         user = ""
         for m in request.input:
             if getattr(m, "role", "user") == "user":
-                c = m.content
+                c = m.content  # type: ignore[union-attr]
                 user = c if isinstance(c, str) else "".join(getattr(p, "text", "") for p in c)
         result = investigate(user, self._backend, self.endpoint)
         text = json.dumps(result, ensure_ascii=False, indent=1)
         return ResponsesAgentResponse(
-            output=[self.create_text_output_item(text, "msg_1")],
+            output=[self.create_text_output_item(text, "msg_1")],  # type: ignore[list-item]
             custom_outputs={"approval": result["approval"], "meta": result["meta"]})
 
 

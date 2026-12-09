@@ -31,7 +31,10 @@ def load_chunks(root: Path | None = None) -> list[dict]:
     for p in sorted((root / "sops").glob("*.md")):
         text = p.read_text(encoding="utf-8")
         meta = _meta(text)
-        title = re.search(r"^# \S+ \S+: (.+)$", text, re.M).group(1)
+        m = re.search(r"^# \S+ \S+: (.+)$", text, re.M)
+        if m is None:
+            raise ValueError(f"{p.name}: SOP heading must look like '# SOP-001 v1: Title'")
+        title = m.group(1)
         parts = _SEC.split(text)
         for i in range(1, len(parts), 3):
             sec, name, body = parts[i], parts[i + 1], parts[i + 2].strip()

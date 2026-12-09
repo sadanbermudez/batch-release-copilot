@@ -11,8 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from brc_discovery import features as F  # noqa: E402
 from brc_discovery.data import TAP_LABELS, load_sabdab_chen, load_tap  # noqa: E402
 from brc_discovery.evaluate import bootstrap, oof_predict  # noqa: E402
-from brc_discovery.splits import (group_folds, jaccard_matrix,  # noqa: E402
-                                  pick_threshold, random_folds)
+from brc_discovery.splits import group_folds, jaccard_matrix, pick_threshold, random_folds  # noqa: E402
 
 SEEDS = [0, 1, 2]
 FEATS = ["descriptors", "kmer2", "esm35M", "esm150M"]
@@ -24,19 +23,19 @@ def chain_emb(tag):
     if not (p / f"{tag}.npy").exists():
         return None
     chains = (p / "chains.txt").read_text().split("\n")
-    return dict(zip(chains, np.load(p / f"{tag}.npy")))
+    return dict(zip(chains, np.load(p / f"{tag}.npy"), strict=True))
 
 
 def build(df):
-    h, l = df.heavy.tolist(), df.light.tolist()
+    h, lt = df.heavy.tolist(), df.light.tolist()
     out = {
-        "descriptors": np.hstack([F.descriptor_matrix(h), F.descriptor_matrix(l)]),
-        "kmer2": np.hstack([F.kmer_counts(h), F.kmer_counts(l)]),
+        "descriptors": np.hstack([F.descriptor_matrix(h), F.descriptor_matrix(lt)]),
+        "kmer2": np.hstack([F.kmer_counts(h), F.kmer_counts(lt)]),
     }
     for name, tag in [("esm35M", "t12"), ("esm150M", "t30")]:
         e = chain_emb(tag)
         if e is not None:
-            out[name] = np.hstack([np.stack([e[s] for s in h]), np.stack([e[s] for s in l])])
+            out[name] = np.hstack([np.stack([e[s] for s in h]), np.stack([e[s] for s in lt])])
     return out
 
 
@@ -65,7 +64,8 @@ def run_task(name, df, task, results, mlf):
                 oofs = [oof_predict(x, y, fo, mk, task) for fo in fold_sets]
                 pt, lo, hi = bootstrap(y, oofs, task)
                 res[f"{split}|{fn}|{mk}"] = {"metric": pt, "lo": lo, "hi": hi, "oofs": [o.tolist() for o in oofs]}
-                print(f"{name} {split:10s} {fn:12s} {mk:5s} {pt:.3f} [{lo:.3f},{hi:.3f}] {time.time()-t:.0f}s", flush=True)
+                print(f"{name} {split:10s} {fn:12s} {mk:5s} {pt:.3f} [{lo:.3f},{hi:.3f}] {time.time() - t:.0f}s",
+                      flush=True)
                 if mlf:
                     with mlf.start_run(run_name=f"{name}|{split}|{fn}|{mk}"):
                         mlf.log_params({"task": name, "split": split, "features": fn, "model": mk,

@@ -22,8 +22,8 @@ class DriftMonitor:
     window: int = 15
     deriv: int = 1
     levels: tuple = (0.95, 0.99)
-    _pre: tuple = field(default=None, init=False, repr=False)
-    pca_: PCA = field(default=None, init=False, repr=False)
+    _pre: tuple | None = field(default=None, init=False, repr=False)
+    pca_: PCA | None = field(default=None, init=False, repr=False)
     limits_: dict = field(default_factory=dict, init=False)
 
     def _prep(self, X):
@@ -79,6 +79,8 @@ class DriftMonitor:
         return out
 
     def to_json(self) -> str:
+        if self.pca_ is None:
+            raise RuntimeError("DriftMonitor is not fitted")
         return json.dumps(
             {
                 "n_components": self.n_components,

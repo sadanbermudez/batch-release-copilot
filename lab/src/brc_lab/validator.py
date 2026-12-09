@@ -29,8 +29,11 @@ def validate_plan(plan: dict, sources: dict) -> dict:
         errs.append({"rule": rule, "message": msg})
 
     try:
-        wells = plan["wells"]; transfers = plan["transfers"]; samples = plan["samples"]
-        float(plan["incubate_c"]); int(plan["wavelength_nm"])
+        wells = plan["wells"]
+        transfers = plan["transfers"]
+        samples = plan["samples"]
+        float(plan["incubate_c"])
+        int(plan["wavelength_nm"])
     except (KeyError, TypeError, ValueError):
         return {"ok": False, "errors": [{"rule": "SCHEMA", "message": "plan missing required fields"}], "warnings": []}
     if plan.get("assay") != "BCA":
@@ -52,7 +55,8 @@ def validate_plan(plan: dict, sources: dict) -> dict:
     for t in transfers:
         v = t.get("volume_ul")
         if not isinstance(v, (int, float)) or v != v:
-            err("VOLUME_TYPE", f"non-numeric volume in transfer {t}"); continue
+            err("VOLUME_TYPE", f"non-numeric volume in transfer {t}")
+            continue
         if not PIPETTE_MIN_UL <= v <= PIPETTE_MAX_UL:
             err("VOLUME_RANGE", f"{v} uL into {t.get('well')} outside pipette range {PIPETTE_MIN_UL}-{PIPETTE_MAX_UL} uL")
         per_well[t.get("well")] += v

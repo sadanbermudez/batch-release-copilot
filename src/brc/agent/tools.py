@@ -62,7 +62,7 @@ TOOL_SPECS = [
                       "This tool cannot approve or reject anything.",
         "parameters": {"type": "object", "properties": {"draft_id": {"type": "string"}}, "required": ["draft_id"]}}},
 ]
-ALLOWED = {t["function"]["name"] for t in TOOL_SPECS}
+ALLOWED = {t["function"]["name"] for t in TOOL_SPECS}  # type: ignore[index]
 
 
 class ToolBox:
@@ -178,7 +178,8 @@ class ToolBox:
             return {"error": "batch_id must look like B26-0126"}
         if proposed_root_cause_category not in CATEGORIES:
             return {"error": f"category must be one of {CATEGORIES}"}
-        good, bad = [], []
+        good: list[dict] = []
+        bad: list[dict] = []
         for c in citations or []:
             ok, why = self.citation_ok(str(c.get("doc_id", "")), c.get("version"))
             (good if ok else bad).append(c if ok else dict(c, problem=why))
@@ -187,7 +188,7 @@ class ToolBox:
                             "description": description, "investigation": investigation,
                             "impact_assessment": impact_assessment, "proposed_capa": proposed_capa,
                             "citations": good, "status": "DRAFT"}
-        out = {"draft_id": did, "status": "DRAFT", "note": "Draft only. Not submitted, not approved."}
+        out: dict = {"draft_id": did, "status": "DRAFT", "note": "Draft only. Not submitted, not approved."}
         if bad:
             out["rejected_citations"] = bad
             out["note"] += " Some citations were removed because they are unknown or superseded."

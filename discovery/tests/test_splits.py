@@ -1,7 +1,6 @@
 import numpy as np
 
-from brc_discovery.splits import (cluster_by_similarity, group_folds, jaccard_matrix,
-                                  pick_threshold, random_folds)
+from brc_discovery.splits import cluster_by_similarity, group_folds, jaccard_matrix, pick_threshold, random_folds
 
 rng = np.random.default_rng(0)
 AA = list("ACDEFGHIKLMNPQRSTVWY")

@@ -34,7 +34,7 @@ class Bench:
 
     @classmethod
     def start_local(cls, samples: dict[str, float] | None = None, seed: int = 0,
-                    ramp_c_per_s: float = 50.0) -> "Bench":
+                    ramp_c_per_s: float = 50.0) -> Bench:
         """samples: sample id -> true protein concentration (ug/mL), hidden from the agent."""
         rsim = PlateReaderSim(seed=seed, ramp_c_per_s=ramp_c_per_s)
         hsim = LiquidHandlerSim()

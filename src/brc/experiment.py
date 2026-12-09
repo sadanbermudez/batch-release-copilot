@@ -59,13 +59,15 @@ def run_target(df, target: str = "assay", n_transfer: int = N_TRANSFER) -> Resul
     # 3. transfer set: tablets from calibrate_2 chosen by Kennard-Stone (paired rows in calibrate_1)
     idx = kennard_stone(xc2, n_transfer)
     # PDS settings picked on validate_2 (never on test_2)
-    best = None
+    best: tuple[float, int, int] | None = None
     for hw in (3, 5, 8):
         for nc in (2, 3, 5):
             pds = PDS(hw, nc).fit(xc1[idx], xc2[idx])
             r = metrics.rmsep(yv2[target], predict(model, pds.transform(xv2)))
             if best is None or r < best[0]:
                 best = (r, hw, nc)
+    if best is None:
+        raise RuntimeError("PDS grid search found no setting")
     pds = PDS(best[1], best[2]).fit(xc1[idx], xc2[idx])
     xt2_pds = pds.transform(xt2)
     m["test_2_pds"] = metrics.report(yt2[target], predict(model, xt2_pds))

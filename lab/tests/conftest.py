@@ -1,4 +1,5 @@
 import logging
+
 import pytest
 
 from brc_lab.bench import Bench

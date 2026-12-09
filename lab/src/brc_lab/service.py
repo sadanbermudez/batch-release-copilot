@@ -6,6 +6,7 @@ plan and demands a signed approval record bound to the plan hash. Every call is 
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 import time
 from pathlib import Path
@@ -16,6 +17,8 @@ from .approvals import ApprovalError, ApprovalStore
 from .assay import analyse, build_bca_plan, plan_hash
 from .bench import Bench
 from .validator import validate_plan
+
+log = logging.getLogger(__name__)
 
 
 class LabService:
@@ -117,8 +120,8 @@ class LabService:
             if run["fault"] != "LidOpen":      # lid needs a human; other faults are cleared on the device
                 try:
                     self.bench.recover()
-                except Exception:
-                    pass
+                except Exception:  # best-effort recovery; the fault is already recorded on the run
+                    log.warning("bench recovery failed", exc_info=True)
         run["finished_at"] = time.time()
         (self.root / "runs" / f"{run_id}.json").write_text(json.dumps(run))
         self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, run["status"].upper(),

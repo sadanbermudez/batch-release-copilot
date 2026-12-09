@@ -7,7 +7,7 @@ import numpy as np
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 KD = dict(zip(AA, [1.8, 2.5, -3.5, -3.5, 2.8, -0.4, -3.2, 4.5, -3.9, 3.8, 1.9, -3.5,
-                   -1.6, -3.5, -4.5, -0.8, -0.7, 4.2, -0.9, -1.3]))  # Kyte-Doolittle
+                   -1.6, -3.5, -4.5, -0.8, -0.7, 4.2, -0.9, -1.3], strict=True))  # Kyte-Doolittle
 
 
 def descriptors(seq: str) -> list[float]:

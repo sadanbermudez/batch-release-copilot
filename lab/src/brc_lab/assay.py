@@ -6,7 +6,7 @@ import json
 import math
 import statistics
 
-from .sim.physics import ROWS, WELLS
+from .sim.physics import ROWS
 
 STD_STOCK_UG_ML = 2000.0
 DEFAULT_LEVELS = [0, 125, 250, 500, 750, 1000, 1500, 2000]
@@ -28,7 +28,7 @@ def build_bca_plan(samples: list[dict], replicates: int = 3, standard_levels: li
     """
     levels = list(DEFAULT_LEVELS if standard_levels is None else standard_levels)
     if not include_blank:
-        levels = [l for l in levels if l != 0]
+        levels = [lv for lv in levels if lv != 0]
     srep = replicates if standard_replicates is None else standard_replicates
     order = [f"{r}{c}" for c in range(1, 13) for r in ROWS]       # fill down columns
     wells: list[dict] = []
@@ -64,7 +64,6 @@ def build_bca_plan(samples: list[dict], replicates: int = 3, standard_levels: li
 def analyse(plan: dict, absorbance: dict[str, float], cv_limit: float = 15.0, r2_min: float = 0.99) -> dict:
     """Blank-correct, fit the standard curve (least squares on all standard wells), back-calculate."""
     flags: list[str] = []
-    by_name: dict[str, list[tuple[float, float | None]]] = {}
     blanks = [absorbance[w["well"]] for w in plan["wells"] if w["role"] == "blank" and w["well"] in absorbance]
     blank = statistics.fmean(blanks) if blanks else 0.0
     if not blanks:
@@ -78,15 +77,16 @@ def analyse(plan: dict, absorbance: dict[str, float], cv_limit: float = 15.0, r2
             flags.append(f"MISSING_READING({w['well']})")
             continue
         if w["role"] in ("standard", "blank"):
-            sx.append(w["nominal_ug_ml"]); sy.append(a - blank)
+            sx.append(w["nominal_ug_ml"])
+            sy.append(a - blank)
     n = len(sx)
     if n < 3 or len(set(sx)) < 3:
         return {"ok": False, "flags": flags + ["CURVE_NOT_FITTABLE"], "curve": None, "samples": []}
     mx, my = statistics.fmean(sx), statistics.fmean(sy)
     sxx = sum((x - mx) ** 2 for x in sx)
-    slope = sum((x - mx) * (y - my) for x, y in zip(sx, sy)) / sxx
+    slope = sum((x - mx) * (y - my) for x, y in zip(sx, sy, strict=True)) / sxx
     icpt = my - slope * mx
-    ss_res = sum((y - (icpt + slope * x)) ** 2 for x, y in zip(sx, sy))
+    ss_res = sum((y - (icpt + slope * x)) ** 2 for x, y in zip(sx, sy, strict=True))
     ss_tot = sum((y - my) ** 2 for y in sy)
     r2 = 1 - ss_res / ss_tot if ss_tot else 0.0
     if r2 < r2_min:
@@ -94,7 +94,7 @@ def analyse(plan: dict, absorbance: dict[str, float], cv_limit: float = 15.0, r2
     a_lo, a_hi = min(sy), max(sy)
     std_cv = []
     for lv in sorted(set(sx)):
-        ys = [y for x, y in zip(sx, sy) if x == lv]
+        ys = [y for x, y in zip(sx, sy, strict=True) if x == lv]
         if lv > 0 and len(ys) > 1 and statistics.fmean(ys) > 0:
             std_cv.append(100 * statistics.stdev(ys) / statistics.fmean(ys))
     out = []

@@ -4,7 +4,6 @@ import contextlib
 import logging
 import signal
 from pathlib import Path
-from typing import Optional
 from uuid import UUID
 
 import typer
@@ -21,13 +20,13 @@ _DEFAULT_IP = "0.0.0.0" if running_in_docker() else "127.0.0.1"  # noqa: S104, p
 def main(
     ip_address: str = Option(_DEFAULT_IP, "-a", "--ip-address", help="The IP address"),
     port: int = Option(50052, "-p", "--port", help="The port"),
-    server_uuid: Optional[str] = Option(
+    server_uuid: str | None = Option(
         None, "--server-uuid", help="The server UUID [default: generate random UUID]", show_default=False
     ),
-    server_name: Optional[str] = Option(
+    server_name: str | None = Option(
         None, "--server-name", help="The server name [default: defined by implementation]", show_default=False
     ),
-    server_description: Optional[str] = Option(
+    server_description: str | None = Option(
         None,
         "--server-description",
         help="The server description [default: defined by implementation]",
@@ -35,16 +34,16 @@ def main(
     ),
     disable_discovery: bool = Option(False, "--disable-discovery", help="Disable SiLA Server Discovery"),
     insecure: bool = Option(False, "--insecure", help="Start without encryption"),
-    private_key_file: Optional[str] = Option(
+    private_key_file: str | None = Option(
         None, "-k", "--private-key-file", help="Private key file (e.g. 'server-key.pem')"
     ),
-    cert_file: Optional[str] = Option(None, "-c", "--cert-file", help="Certificate file (e.g. 'server-cert.pem')"),
-    ca_file_for_discovery: Optional[str] = Option(
+    cert_file: str | None = Option(None, "-c", "--cert-file", help="Certificate file (e.g. 'server-cert.pem')"),
+    ca_file_for_discovery: str | None = Option(
         None,
         "--ca-file-for-discovery",
         help="Certificate Authority file for distribution via the SiLA Server Discovery (e.g. 'server-ca.pem')",
     ),
-    ca_export_file: Optional[str] = Option(
+    ca_export_file: str | None = Option(
         None, help="When using a self-signed certificate, write the generated CA to this file"
     ),
     quiet: bool = Option(False, "--quiet", help="Only log errors"),
@@ -90,7 +89,7 @@ def main(
 
     try:
         start_server()
-    except:
+    except BaseException:
         logger.exception("Server startup failed, shutting down")
         if server.running:
             server.stop()

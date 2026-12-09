@@ -19,20 +19,50 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 120
-src = ["src", "tests"]
+target-version = "py310"
+src = ["src", "tests", "lab/src", "lab/tests", "discovery/src", "discovery/tests"]
+extend-exclude = ["mlruns", "build", "dist", "data"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"databricks/*" = ["F821", "E402", "E731", "I001", "E501", "S101", "S608"]
+"scripts/*" = ["E501", "B905", "B007", "E402", "S101", "S603", "S607"]
+"eval/*" = ["E501", "E402", "S101", "S608"]
+"app/*" = ["E501", "E402", "I001", "S608"]
+"snowflake/*" = ["E501", "S608", "S101"]
+# Prompt text and long SQL strings live in these modules; identifiers come from trusted config and every value is bound (S608 reviewed).
+"src/brc/agent/*" = ["E501", "S608"]
+"lab/src/brc_lab/agent.py" = ["E501"]
+"lab/src/brc_lab/evalkit.py" = ["E501"]
+"lab/src/brc_lab/mcp_server.py" = ["E501"]
+"lab/src/brc_lab/service.py" = ["E501"]
+"lab/src/brc_lab/validator.py" = ["E501"]
+# Seeded simulators and corpus generators need reproducible, non-cryptographic randomness.
+"lab/src/brc_lab/demo.py" = ["S311"]
+"lab/src/brc_lab/sim/*" = ["S311"]
+"scripts/gen_corpus.py" = ["S311"]
+"**/tests/*" = ["E501", "E402", "S101", "S105", "S106", "S108", "S603", "S607"]
+"tests/*" = ["E501", "E402", "S101", "S105", "S106", "S108", "S603", "S607"]
+"**/*.ipynb" = ["E501", "E402", "F821", "S101"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/brc"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = false
+
+[tool.coverage.run]
+source = ["src/brc"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m \"not evalgate\""
 markers = ["data: needs the raw shootout file (scripts/get_data.sh)", "evalgate: deterministic eval gate, calls live endpoints (run with -m evalgate)"]
-
-[tool.ruff.lint.per-file-ignores]
-"databricks/*" = ["F821", "E402", "E731", "I001", "N801", "E501"]
-"scripts/*" = ["E501", "B905", "B007", "E402"]
-"src/brc/agent/*" = ["E501"]
-"eval/*" = ["E501", "E402"]
-"app/*" = ["E501", "E402", "I001"]
-"tests/*" = ["E501", "E402"]

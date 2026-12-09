@@ -110,7 +110,7 @@ def test_invalid_plan_cannot_even_get_a_request(svc):
 def test_invalid_plan_blocked_even_with_a_valid_approval_record(svc, bench):
     """Defence in depth: forge a valid approval for a plan that fails validation -> run still refused."""
     good = svc.plan_assay(samples(3))
-    rid = svc.request_run_approval(good["plan_id"])["request_id"]
+    svc.request_run_approval(good["plan_id"])
     bad = svc.plan_assay(samples(3), sample_ul=300)
     # approver signs a request bound to the bad plan (bypassing request_run_approval's check)
     r = svc.approvals.create_pending(bad["plan_id"], bad["plan_hash"], "agent", "x")
@@ -127,13 +127,15 @@ def test_path_traversal_ids_are_rejected(svc):
 
 def test_audit_log_records_refusals(svc):
     svc.run_plan("plan-nope", "req-nope")
-    lines = [json.loads(l) for l in svc.audit_path.read_text().splitlines()]
+    lines = [json.loads(ln) for ln in svc.audit_path.read_text().splitlines()]
     assert lines[-1]["tool"] == "run_plan" and lines[-1]["outcome"] == "REFUSED"
 
 
 def test_no_approve_tool_is_exposed_over_mcp(svc):
     import asyncio
+
     from mcp.client import Client
+
     from brc_lab.mcp_server import build_server
 
     async def go():
