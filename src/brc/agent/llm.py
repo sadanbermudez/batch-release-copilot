@@ -19,7 +19,7 @@ def make_client():
     from databricks.sdk import WorkspaceClient
     prof = os.environ.get("BRC_PROFILE")
     w = WorkspaceClient(profile=prof) if prof else WorkspaceClient()
-    return w.serving_endpoints.get_open_ai_client()
+    return w.serving_endpoints.get_open_ai_client().with_options(timeout=120.0, max_retries=0)
 
 
 def text_of(content) -> str:

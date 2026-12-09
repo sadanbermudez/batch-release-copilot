@@ -1,0 +1,5 @@
+streamlit
+databricks-sdk
+openai
+mlflow==3.18.1
+databricks-vectorsearch

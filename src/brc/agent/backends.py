@@ -91,7 +91,7 @@ class DatabricksBackend:
                             "section", "title", "text"]}
         if f:
             body["filters_json"] = json.dumps(f)
-        res = self.w.api_client.do("POST", f"/api/2.0/vector-search/indices/{self.index}/query", body=body)
+        res = self.w.api_client.do("POST", f"/api/2.0/vector-search/indexes/{self.index}/query", body=body)
         cols = [c["name"] for c in res["manifest"]["columns"]]
         rows = [dict(zip(cols, r, strict=False)) for r in res["result"]["data_array"]]
         out = []
