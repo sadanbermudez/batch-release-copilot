@@ -16,6 +16,11 @@ def plan_hash(plan: dict) -> str:
     return hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def content_hash(plan: dict) -> str:
+    """Hash of everything that will execute (all fields except the identifiers)."""
+    return plan_hash({k: v for k, v in plan.items() if k not in ("plan_id", "plan_hash")})
+
+
 def build_bca_plan(samples: list[dict], replicates: int = 3, standard_levels: list[float] | None = None,
                    standard_replicates: int | None = None, include_blank: bool = True,
                    sample_ul: float = 25.0, wr_ul: float = 200.0, incubate_c: float = 37.0,

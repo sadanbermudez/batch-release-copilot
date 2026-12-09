@@ -152,3 +152,33 @@ def test_instrument_fault_surfaces_and_consumes_approval(svc, bench):
     out = svc.run_plan(pid, rid)
     assert out["status"] == "fault" and out["fault"] == "LidOpen"
     assert "refused" == svc.run_plan(pid, rid)["status"]       # needs a new approval to retry
+
+
+# --- F2 / H2: the plan hash is recomputed from the content that will execute ---------------------
+def test_h2_edit_after_approval_with_stale_hash_field_refuses(svc, bench):
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    p = svc._plan_path(pid)
+    plan = json.loads(p.read_text())
+    for t in plan["transfers"]:
+        if t["source"] == "WR":
+            t["volume_ul"] = 150.0            # still inside every validator limit; plan_hash field untouched
+            break
+    p.write_text(json.dumps(plan))
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "refused" and "hash" in out["reason"]
+    assert bench.handler_sim.dispense_count == 0
+
+
+def test_h2_edit_with_hash_field_rewritten_also_refuses(svc, bench):
+    pid, rid = pending(svc)
+    approve(svc, rid)
+    from brc_lab.assay import plan_hash
+    p = svc._plan_path(pid)
+    plan = json.loads(p.read_text())
+    plan["transfers"][0]["volume_ul"] += 1
+    plan["plan_hash"] = plan_hash({k: v for k, v in plan.items() if k not in ("plan_id", "plan_hash")})
+    p.write_text(json.dumps(plan))
+    out = svc.run_plan(pid, rid)
+    assert out["status"] == "refused" and "different plan" in out["reason"]
+    assert bench.handler_sim.dispense_count == 0

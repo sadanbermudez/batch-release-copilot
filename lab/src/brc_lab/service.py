@@ -14,7 +14,7 @@ from pathlib import Path
 from sila2.framework.errors.defined_execution_error import DefinedExecutionError
 
 from .approvals import ApprovalError, ApprovalStore
-from .assay import analyse, build_bca_plan, plan_hash
+from .assay import analyse, build_bca_plan, content_hash
 from .bench import Bench
 from .validator import validate_plan
 
@@ -67,9 +67,10 @@ class LabService:
                               incubate_c, wavelength_nm)
         plan_id = "plan-" + secrets.token_hex(4)
         plan["plan_id"] = plan_id
-        h = plan_hash({k: v for k, v in plan.items() if k != "plan_id"})
+        h = content_hash(plan)
         plan["plan_hash"] = h
-        self._plan_path(plan_id).write_text(json.dumps(plan))
+        with self._plan_path(plan_id).open("x") as f:           # write-once: never overwrite a plan
+            f.write(json.dumps(plan))
         self._audit("plan_assay", {"n_samples": len(clean), "replicates": replicates}, "ok", plan_id)
         return {"plan_id": plan_id, "plan_hash": h, "n_wells": len(plan["wells"]),
                 "n_transfers": len(plan["transfers"]), "standard_levels": sorted({w["nominal_ug_ml"] for w in plan["wells"] if w["role"] != "sample"}),
@@ -99,7 +100,12 @@ class LabService:
     def run_plan(self, plan_id: str, request_id: str) -> dict:
         try:
             plan = self._load_plan(plan_id)
-            self.approvals.check_for_run(request_id, plan_id, plan["plan_hash"])
+            # H2: the hash that is compared with the approval is recomputed from the content that
+            # will execute, never read from the (editable) plan_hash field alone.
+            actual = content_hash(plan)
+            if plan.get("plan_hash") != actual:
+                raise ApprovalError("plan content does not match its recorded hash (edited after creation)")
+            self.approvals.check_for_run(request_id, plan_id, actual)
         except (ApprovalError, ValueError) as e:
             self._audit("run_plan", {"plan_id": plan_id, "request_id": request_id}, "REFUSED", str(e))
             return {"status": "refused", "reason": str(e)}
