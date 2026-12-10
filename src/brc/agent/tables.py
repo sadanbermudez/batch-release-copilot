@@ -1,6 +1,9 @@
 """Explicit table contracts for B2. A write fails if the live table differs from the contract."""
 from __future__ import annotations
 
+import json
+import re
+
 KB_CHUNKS = [("chunk_id", "string"), ("doc_id", "string"), ("doc_type", "string"), ("effective_from", "string"),
              ("effective_to", "string"), ("section", "string"), ("status", "string"), ("text", "string"),
              ("title", "string"), ("version", "string")]
@@ -71,9 +74,31 @@ def check_schema(name: str, actual: list[tuple[str, str]]) -> None:
 
 
 REWRITE_OPS = {"UPDATE", "DELETE", "MERGE", "TRUNCATE", "RESTORE", "REPLACE TABLE", "CREATE OR REPLACE TABLE",
-               "OPTIMIZE_REWRITE"}
+               "OPTIMIZE_REWRITE", "UNSET TBLPROPERTIES"}
+REWRITE_PREFIXES = ("REPLACE TABLE", "CREATE OR REPLACE TABLE")  # also the "... AS SELECT" variants
 
 
-def check_history(operations: list[str]) -> list[str]:
-    """Return the operations in a table's DESCRIBE HISTORY that rewrite or remove rows. Empty list = append-only."""
-    return [o for o in operations if o.upper() in REWRITE_OPS]
+def _is_rewrite(op: str, params) -> bool:
+    """params: operationParameters as a dict (Spark) or as text (the SQL API returns the map as JSON text)."""
+    o = op.strip().upper()
+    blob = (json.dumps(params) if isinstance(params, dict) else str(params or "")).lower()
+    if o in REWRITE_OPS or o.startswith(REWRITE_PREFIXES):
+        return True
+    if o == "WRITE" and re.search(r"mode\W+overwrite", blob):
+        return True  # INSERT OVERWRITE / mode("overwrite")
+    if o == "SET TBLPROPERTIES":
+        return bool(re.search(r"delta\.appendonly\W+false", blob))  # switching append-only off, even briefly
+    return False
+
+
+def check_history(operations: list) -> list[str]:
+    """Return the entries in a table's DESCRIBE HISTORY that rewrite or remove rows, or switch append-only off.
+    Each entry is an operation name or an (operation, operationParameters) pair; pass the pairs, because an
+    overwrite is logged as a plain WRITE and only its parameters show it (re-audit 2b M4). Empty list = append-only.
+    """
+    bad = []
+    for e in operations:
+        op, params = (e, None) if isinstance(e, str) else (e[0], e[1])
+        if _is_rewrite(op, params):
+            bad.append(op)
+    return bad

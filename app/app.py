@@ -1,4 +1,4 @@
-"""Deviation agent console: investigate a deviation, review the approval queue, sign an accept/reject decision.
+"""Deviation agent console: investigate a deviation, review the approval queue, record an accept/reject decision.
 
 What this app is: a review step for an AI-written DRAFT. The deviation record and its legal electronic signature
 live in the client QMS (for example Veeva); this app prepares it. It is not a validated 21 CFR Part 11 system.
@@ -187,5 +187,5 @@ with tab3:
         st.text(safe_text("\n".join(problems)))
     else:
         st.success("Decision hash chain verified.")
-        st.text(safe_text(f"{len(chain)} chained decisions. Head hash: {chain[-1]['row_hash'] if chain else 'none'}"))
+        st.text(safe_text(f"{len(chain)} decision rows. Head hash: {chain[-1]['row_hash'] if chain else 'none'}"))
     st.dataframe(sql(f"SELECT * FROM {FQ}.approval_decisions ORDER BY decided_at DESC LIMIT 100"), use_container_width=True)

@@ -1,4 +1,4 @@
-"""MLflow ResponsesAgent entry point (models-from-code). Logged by databricks/05_log_register_agent.py."""
+"""MLflow ResponsesAgent entry point (models-from-code). Logged by databricks/06_register_agent.py (or scripts/log_register_agent.py)."""
 import json
 import os
 

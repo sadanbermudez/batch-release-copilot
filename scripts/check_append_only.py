@@ -15,7 +15,7 @@ bad_any = False
 for t in APPEND_ONLY:
     hist = b._sql(f"DESCRIBE HISTORY {b.fq}.{t}")
     ops = [r["operation"] for r in hist]
-    bad = check_history(ops)
+    bad = check_history([(r["operation"], r.get("operationParameters")) for r in hist])
     props = {r["key"]: r["value"] for r in b._sql(f"SHOW TBLPROPERTIES {b.fq}.{t}")}
     print(t, "appendOnly =", props.get("delta.appendOnly"), "ops =", sorted(set(ops)), "rewrites =", bad)
     ret = [props.get("delta.logRetentionDuration"), props.get("delta.deletedFileRetentionDuration")]

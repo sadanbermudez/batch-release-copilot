@@ -1,7 +1,7 @@
 """Approval rules, enforced on the server side of the App. The agent never imports this module.
 
 What a decision row is: the acceptance of an AI DRAFT by a named, authorised reviewer, with the meaning of the
-signature, a reason, the SHA-256 of the exact draft shown, a UTC time and a link to the previous decision (hash
+decision, a reason, the SHA-256 of the exact draft shown, a UTC time and a link to the previous decision (hash
 chain). It is NOT a validated 21 CFR Part 11 electronic signature. The deviation record and its legal signature
 live in the client QMS (e.g. Veeva); this app prepares it. See ADR 0004 and ADR 0009.
 """
@@ -16,9 +16,11 @@ import uuid
 from .identity import is_human_identity, normalise_identity
 
 GENESIS = "GENESIS"
-# Decision rows written before the hash chain existed (no seq). Listed by id, reviewed 2026-12-09; any other
-# row without a sequence number is reported as a problem. This list only ever grows through a reviewed change.
-KNOWN_UNCHAINED = frozenset({"297664d4-1763-472a-a6a3-70b5fedbc850"})
+# Decision rows written before the hash chain existed (no seq), reviewed 2026-12-09: id -> latest allowed decided_at
+# (the chain went live that evening, so a genuine legacy row is older than this bound). The exemption holds only for
+# ONE row with that id, older than the bound; a reused id or a newer time is reported (re-audit 2b H1). Any other row
+# without a sequence number is a problem. This list only ever grows through a reviewed change.
+KNOWN_UNCHAINED = {"297664d4-1763-472a-a6a3-70b5fedbc850": "2026-12-10T00:00:00.000000Z"}
 MEANINGS = {
     "APPROVED": "Reviewed and approved for submission to QMS",
     "REJECTED": "Reviewed and rejected: not for submission to QMS",
@@ -99,6 +101,27 @@ def _hash_matches_finer_time(r: dict) -> bool:
         return False
 
 
+def is_known_legacy(r: dict, id_count: dict | None = None) -> bool:
+    """A reviewed pre-chain row: listed id, the only row with that id, decided before the listed bound."""
+    bound = KNOWN_UNCHAINED.get(str(r.get("decision_id")))
+    if bound is None or r.get("seq") not in (None, ""):
+        return False
+    if id_count is not None and id_count.get(r.get("decision_id"), 0) != 1:
+        return False
+    try:
+        return canon_ts(r.get("decided_at")) < bound
+    except ValueError:
+        return False
+
+
+def sql_counted_decision(alias: str = "d") -> str:
+    """SQL condition for a decision row that may count as a request's status: chained, or a reviewed legacy row
+    older than its bound. Used by approval_status_v so an unchained forged row never shows as APPROVED."""
+    legacy = " OR ".join(f"({alias}.decision_id = '{i}' AND {alias}.decided_at < TIMESTAMP '{b[:19]}Z')"
+                         for i, b in sorted(KNOWN_UNCHAINED.items()))
+    return f"({alias}.seq IS NOT NULL" + (f" OR {legacy})" if legacy else ")")
+
+
 def verify_chain(rows: list[dict]) -> list[str]:
     """Check the decision hash chain. Returns a list of problems; an empty list means the chain is intact.
 
@@ -110,10 +133,25 @@ def verify_chain(rows: list[dict]) -> list[str]:
     """
     problems: list[str] = []
     unchained = [r for r in rows if r.get("seq") in (None, "")]
+    id_count: dict = {}
+    for r in rows:
+        id_count[r.get("decision_id")] = id_count.get(r.get("decision_id"), 0) + 1
     for r in unchained:
-        if r.get("decision_id") in KNOWN_UNCHAINED:
+        if is_known_legacy(r, id_count):
             continue
         problems.append(f"decision {r.get('decision_id')}: no sequence number (row outside the chain)")
+    for did, n in id_count.items():
+        if n > 1:
+            problems.append(f"decision id {did}: used by {n} rows")
+    bad_seq = []
+    for r in rows:
+        if r not in unchained:
+            try:
+                int(r["seq"])
+            except (TypeError, ValueError):
+                bad_seq.append(r)
+                problems.append(f"decision {r.get('decision_id')}: sequence number {r.get('seq')!r} is not an integer")
+    unchained = unchained + bad_seq
     per_request: dict = {}
     for r in rows:  # chained and unchained: a second decision outside the chain still counts
         per_request.setdefault(r.get("request_id"), []).append(r.get("seq"))

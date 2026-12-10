@@ -2,7 +2,7 @@
 """Run the frozen eval inside Databricks (serverless) and write per-case rows to workspace.brc.eval_results.
 
 Deterministic scorers only (the LLM judge and mlflow.genai.evaluate run from eval/run_eval.py).
-Cases are read from the UC volume copy of eval/cases/cases.jsonl.
+Cases are read from the UC volume copy of eval/dev/cases.jsonl.
 """
 
 

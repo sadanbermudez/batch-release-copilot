@@ -328,3 +328,15 @@ def test_key_unconfigured_agent_fails_closed(bench, tmp_path, monkeypatch):
     pid = s.plan_assay(samples(3))["plan_id"]
     rid = s.request_run_approval(pid)["request_id"]
     assert s.run_plan(pid, rid)["status"] == "refused"
+
+
+def test_n4_deleting_the_claim_file_does_not_re_enable_the_approval(tmp_path):
+    from brc_lab.approvals import ApprovalError, ApprovalStore
+    s = ApprovalStore(tmp_path)
+    r = s.create_pending("plan-1", "h" * 64, "agent", "x")
+    s.claim(r["request_id"])
+    assert s.load(r["request_id"])["status"] == "consumed"
+    s._claim_path(r["request_id"]).unlink()
+    import pytest
+    with pytest.raises(ApprovalError, match="already used"):
+        s.check_for_run(r["request_id"], "plan-1", "h" * 64)
