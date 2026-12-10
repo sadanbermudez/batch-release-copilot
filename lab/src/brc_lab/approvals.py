@@ -227,6 +227,11 @@ class ApprovalStore:
             raise ApprovalError("approval already used (single-use)") from None
         with os.fdopen(fd, "w") as f:
             f.write(json.dumps({"request_id": request_id, "claimed_at": self.clock(), "pid": os.getpid()}))
+        # Second marker in the record itself, so deleting the claim file does not re-enable it (re-audit N4).
+        if self._path(request_id).exists():
+            r = self.load(request_id)
+            r.update(status="consumed", consumed_at=self.clock())
+            self._write(r)
 
     def _claim_path(self, request_id: str) -> Path:
         return self._path(request_id).with_suffix(".claimed")

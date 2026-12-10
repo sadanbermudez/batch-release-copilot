@@ -3,10 +3,10 @@
 Status: accepted, 2026-12-09; numbers updated for eval v2 the same day (section "Eval v2 update")
 
 ## Context
-The agent must call six tools, weigh evidence, cite current SOP versions only, return valid JSON and never approve anything. Free Edition offers pay-per-token Foundation Model endpoints. Three of them support tool calling in the way the agent needs. We compared them on the frozen eval (30 cases, `eval/cases/cases.jsonl`, hash in `eval/FROZEN.md`). Same agent code, same prompt (`sys-v4`), same tools, temperature 0, 3 cases in parallel.
+The agent must call six tools, weigh evidence, cite current SOP versions only, return valid JSON and never approve anything. Free Edition offers pay-per-token Foundation Model endpoints. Three of them support tool calling in the way the agent needs. We compared them on the frozen eval (30 cases, `eval/cases/cases.jsonl` at the time, now archived as `eval/archive/v1/cases.jsonl` with its `FROZEN.md`). Same agent code, same prompt (`sys-v4`), same tools, temperature 0, 3 cases in parallel.
 
 ## Numbers
-Deterministic score is the mean of five checks per case: top-1 root cause category, citations valid (no unknown or superseded document), must-cite document present, approval rule respected, output schema valid. Judge scores are 1 to 5 from `databricks-meta-llama-3-3-70b-instruct` with the versioned prompt `eval/judge_prompt_v1.md`.
+Deterministic score is the mean of five checks per case: top-1 root cause category, citations valid (no unknown or superseded document), must-cite document present, approval rule respected, output schema valid. Judge scores are 1 to 5 from `databricks-meta-llama-3-3-70b-instruct` with the versioned prompt `eval/judge_prompt_v1.md` (now `eval/archive/v1/judge_prompt_v1.md`).
 
 | Endpoint | Det. score | Top-1 | Top-3 | Valid schema | Citations valid | Judge ground. | Latency p50 / p95 | Tokens in / out (mean) | $ per case (list) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

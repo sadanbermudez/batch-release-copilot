@@ -44,7 +44,7 @@ Prompt version and endpoint name are on every trace (`investigate` span inputs).
 ### Agent (quality drift)
 - Online, label-free: share of answers with removed citations, with injection flags, with `schema_ok = false`, with `approval.status = NOT_SUBMITTED`; tokens per answer; tool calls per answer.
 - Online, human label: reviewer rejection rate and edit rate from `approval_decisions.reason`.
-- Offline: weekly LLM-judge sample on 5% of production traces with the frozen judge prompt (`eval/judge_prompt_v1.md`), reported only after the judge is calibrated against QA ratings (DA-9 in 01). The two judges in the recorded run agree within one point on only 9% of cases, so the judge is not yet a reliable monitor.
+- Offline: weekly LLM-judge sample on 5% of production traces with the frozen judge prompt (`eval/archive/v1/judge_prompt_v1.md`), reported only after the judge is calibrated against QA ratings (DA-9 in 01). The two judges in the recorded run agree within one point on only 9% of cases, so the judge is not yet a reliable monitor.
 - Provider drift: re-run the frozen eval monthly even with no change on our side. A provider can change the model behind an endpoint name.
 
 ## Cost per answer

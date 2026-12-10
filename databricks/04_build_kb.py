@@ -30,7 +30,7 @@ import time
 
 from pyspark.sql import SparkSession
 
-from brc.agent import corpus, setup_approvals, tables
+from brc.agent import approvals, corpus, setup_approvals, tables
 
 spark = SparkSession.builder.getOrCreate()
 fq = lambda t: f"{a.catalog}.{a.schema}.{t}"  # noqa: E731
@@ -69,12 +69,14 @@ if not KB_ONLY:
     spark.sql(f"""CREATE OR REPLACE VIEW {fq('approval_status_v')} AS
 SELECT r.request_id, r.batch_id, r.draft_json, r.requested_by, r.submitted_by, r.submitted_at,
        COALESCE(d.decision, 'PENDING') AS status, d.approver, d.reason, d.decided_at
-FROM {fq('approval_requests')} r LEFT JOIN {fq('approval_decisions')} d ON d.request_id = r.request_id""")
+FROM {fq('approval_requests')} r LEFT JOIN {fq('approval_decisions')} d
+  ON d.request_id = r.request_id AND {approvals.sql_counted_decision('d')}""")
 
 # append-only proof: nothing in the history of these tables rewrites rows
 for t in tables.APPEND_ONLY:
-    ops = [r.operation for r in spark.sql(f"DESCRIBE HISTORY {fq(t)}").collect()]
-    bad = tables.check_history(ops)
+    hist = spark.sql(f"DESCRIBE HISTORY {fq(t)}").collect()
+    ops = [r.operation for r in hist]
+    bad = tables.check_history([(r.operation, r.operationParameters) for r in hist])
     print(t, "history ops:", sorted(set(ops)), "rewrites:", bad)
     assert not bad, f"{t} was rewritten: {bad}"
 print("chunks", len(chunks), "batches", len(batches))

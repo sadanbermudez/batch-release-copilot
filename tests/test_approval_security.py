@@ -493,3 +493,58 @@ def test_chain_flags_a_decision_outside_the_chain_and_its_duplicate():
     problems = verify_chain(rows)
     assert any("no sequence number" in p for p in problems)
     assert any("request r1: 2 decisions" in p for p in problems)
+
+
+# ---- re-audit 2b (night shift 2) ----
+LEGACY_ID = "297664d4-1763-472a-a6a3-70b5fedbc850"
+
+
+def test_h1_reused_legacy_id_does_not_hide_a_forged_decision():
+    from brc.agent.approvals import verify_chain
+    st = MemoryStore(approvers=["b@x.org"], requests=[req("r1")])
+    sign(st, "b@x.org", "r1")
+    rows = st.chain_rows()
+    genuine = {"decision_id": LEGACY_ID, "request_id": "r0", "decision": "APPROVED", "seq": None,
+               "decided_at": "2026-12-09T18:00:00Z"}
+    assert verify_chain(rows + [genuine]) == []
+    forged_new = dict(genuine, request_id="r7", decided_at="2026-12-11T09:00:00Z")
+    assert any("no sequence number" in p for p in verify_chain(rows + [forged_new]))
+    forged_old = dict(genuine, request_id="r7")
+    problems = verify_chain(rows + [genuine, forged_old])
+    assert any("used by 2 rows" in p for p in problems) and any("no sequence number" in p for p in problems)
+
+
+def test_h1_sql_store_rows_without_seq_reach_the_check():
+    from brc.agent.approvals import verify_chain
+    st = SqlStore(lambda stmt, p=None: [{"decision_id": "zz", "request_id": "r1", "seq": None}], "c.s")
+    rows = st.chain_rows()
+    assert rows[0]["seq"] is None and any("no sequence number" in p for p in verify_chain(rows))
+
+
+def test_h1_status_view_counts_only_chained_or_reviewed_legacy_rows():
+    from brc.agent.approvals import sql_counted_decision
+    cond = sql_counted_decision("d")
+    assert cond.startswith("(d.seq IS NOT NULL OR ") and LEGACY_ID in cond and "d.decided_at < TIMESTAMP" in cond
+    from pathlib import Path
+    kb = (Path(__file__).resolve().parents[1] / "databricks" / "04_build_kb.py").read_text(encoding="utf-8")
+    assert "sql_counted_decision('d')" in kb
+
+
+def test_l3_non_integer_seq_is_reported_not_raised():
+    from brc.agent.approvals import verify_chain
+    assert any("not an integer" in p for p in verify_chain([{"decision_id": "d", "request_id": "r", "seq": "x"}]))
+
+
+def test_m4_history_check_catches_overwrite_and_append_only_switch():
+    ch = tables.check_history
+    assert ch([("WRITE", {"mode": "Append"}), ("SET TBLPROPERTIES", {"properties": '{"delta.logRetentionDuration":"x"}'})]) == []
+    assert ch([("WRITE", '{"mode":"Overwrite","partitionBy":"[]"}')]) == ["WRITE"]
+    assert ch([("UNSET TBLPROPERTIES", {})]) == ["UNSET TBLPROPERTIES"]
+    assert ch([("SET TBLPROPERTIES", {"properties": '{"delta.appendOnly":"false"}'})]) == ["SET TBLPROPERTIES"]
+    assert ch(["CREATE OR REPLACE TABLE AS SELECT"]) == ["CREATE OR REPLACE TABLE AS SELECT"]
+
+
+def test_n7_bidi_isolates_and_tag_characters_are_stripped():
+    from brc.agent.identity import normalise_identity
+    for s in ("agent\u2066", "ag\U000e0041ent", "agent\u2069", "ag\u034fent"):
+        assert normalise_identity(s) == "agent"

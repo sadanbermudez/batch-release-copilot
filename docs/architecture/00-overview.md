@@ -23,7 +23,7 @@ B4 has no code or documents in the repo on this date, so it is not covered here.
 
 **Key architecture decisions.**
 1. **One governed data plane, several AI workloads.** All blocks read and write through one catalog per environment. The soft sensor output (`gold_predictions`) is a tool input for the deviation agent. This is the platform effect the client pays for.
-2. **The model proposes. A person decides.** No AI component can approve a record or start an instrument run. The agent writes `PENDING` only (ADR 0004). The lab agent can only request approval. A separate signed human action is needed (ADR 0007).
+2. **The model proposes. A person decides.** No AI component can approve a record or start an instrument run. The agent writes nothing: the requester files the request in the App, and only a different, allow-listed person can decide it (ADR 0004). The lab agent can only request approval. A separate signed human action is needed (ADR 0007).
 3. **Static models where the decision is GMP-critical.** The soft sensor is a fixed PLS model with a drift monitor (ADR 0001, 0002). LLMs are used only in assistive roles, which matches the scope of draft EU GMP Annex 22 (see `docs/governance/regulatory-mapping.md`).
 4. **Evaluation is a release gate.** Frozen, hashed eval sets (`eval/FROZEN.md`) and model-quality tests (`tests/test_model_gate.py`) decide promotion. Not demos.
 5. **Logic in a plain Python package.** `src/brc` runs locally, on Databricks and on Snowflake without change (B3a). This is the main hedge against platform lock-in.
@@ -97,7 +97,7 @@ flowchart TB
 
     subgraph labz["Lab zone (B5)"]
         mcp["lab-bench MCP server<br/>[Python]<br/>6 task tools, validator, approval check"]
-        appr["approve CLI<br/>[Human, HMAC-signed record]"]
+        appr["approve CLI<br/>[Human, Ed25519-signed record]"]
         sila["Plate reader, liquid handler<br/>[SiLA 2 servers, gRPC]"]
     end
 

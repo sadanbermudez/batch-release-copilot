@@ -13,8 +13,8 @@ Short steps. All commands from the repo root. CLI profile is `brc`.
 1. Build the wheel: `python -m pip wheel . --no-deps -w dist`. Copy it to `/Volumes/workspace/brc/raw/` with `databricks fs cp`.
 2. Upload the corpus: `databricks fs cp -r data/synthetic dbfs:/Volumes/workspace/brc/raw/synthetic --overwrite`.
 3. `databricks bundle deploy -p brc`, then `databricks bundle run b2_build_kb -p brc`. Wait for the index to be ONLINE.
-4. Run the eval first: `python eval/run_eval.py --endpoint <llm>`. Compare with `eval/baseline.json`. Do not register if the deterministic score is lower.
-5. Register: `python scripts/log_register_agent.py --endpoint <llm>`. This logs a new version and moves `champion` to it.
+4. Run the eval first: `python eval/run_eval.py --endpoint <llm>`. Compare with the recorded `eval/results/current.json` and the floors in `eval/gate.json`.
+5. Register: `python scripts/log_register_agent.py --endpoint <llm>`. This logs a new version under the `challenger` alias. Only `scripts/promote.py` moves `champion`, and only if the gate passes.
 
 ## Roll back
 1. List versions: `databricks model-versions list workspace.brc.deviation_agent -p brc`.
