@@ -11,7 +11,7 @@ Status: target design. The prototype runs in one Databricks Free Edition workspa
 | Identity | one user, OAuth browser login | Entra ID groups and one service principal per environment and role |
 | CI | `.github/workflows/ci.yml`: ruff and pytest. Never run on a hosted runner (nothing pushed) | Pipeline below |
 | Promotion | training job sets alias `champion` directly (`databricks/02_train_register.py`) | challenger first, gate, then champion by a release pipeline |
-| Eval gate | `tests/test_eval_gate.py` exists. `eval/baseline.json` is recorded, but the test compares a recorded run with a baseline taken from the same file, so it cannot fail. It needs an independent baseline and a live job | independent baseline enforced in a pipeline task |
+| Eval gate | Floors in `eval/gate.json`, written before the first eval-v2 run and frozen by hash (`eval/FROZEN.md`); `tests/test_eval_gate.py` fails if the recorded result was made with a different prompt, tool schema, endpoint or corpus; `scripts/promote.py` promotes only with dev, held-out and red-team runs all above their floors (it blocked the sys-v8 candidate). The old `eval/baseline.json` is gone | run the eval and `promote.py` as a pipeline task instead of by hand |
 
 ## Workspaces and catalogs
 - One Unity Catalog metastore per region. Three workspaces attached to it.

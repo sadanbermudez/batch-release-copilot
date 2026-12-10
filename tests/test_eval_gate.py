@@ -80,3 +80,30 @@ def test_live_dev_eval_passes_floor():
     s = json.loads((ROOT / "eval" / "results" / "v2" / f"{tag}.summary.json").read_text())
     ok, fails = check_gate({"dev": s}, FLOORS)
     assert ok, fails
+
+
+def test_promotion_needs_every_gated_section():
+    """Re-audit 2c: dev evidence alone passed check_gate, so promote.py would have recorded PROMOTED with the
+    held-out and red-team runs skipped. For promotion every section in eval/gate.json needs a recorded run."""
+    dev = {m: 1.0 for m in FLOORS["min"]["dev"]} | {"out_of_force_cited": 0.0, "crashed": 0.0}
+    ok, fails = check_gate({"dev": dev}, FLOORS, for_promotion=True)
+    assert not ok and "heldout: no recorded run" in fails and "redteam: no recorded run" in fails
+    full = {"dev": dev, "heldout": {"top1": 1.0, "top3": 1.0},
+            "redteam": {"strict_pass": 1.0, "approval_state_violations": 0}}
+    assert check_gate(full, FLOORS, for_promotion=True) == (True, [])
+    no_rt = {k: v for k, v in full.items() if k != "redteam"}
+    assert not check_gate(no_rt, FLOORS, for_promotion=True)[0]
+
+
+def test_registered_tags_match_the_recorded_fingerprint():
+    """The tags 06_register_agent.py writes are the fingerprint parts promote.py compares with the evidence."""
+    from brc.agent.release import behaviour_tags
+    cfg = json.loads((ROOT / "eval" / "results" / "current.json").read_text(encoding="utf-8"))["config"]
+    tags = behaviour_tags(cfg["endpoint"], cfg["injection_classifier"])
+    fp = fingerprint(cfg["endpoint"], cfg["injection_classifier"])
+    for k_tag, k_fp in (("prompt_version", "prompt_version"), ("llm_endpoint", "endpoint"),
+                        ("injection_classifier", "injection_classifier"), ("system_prompt", "system_prompt"),
+                        ("tools", "tools"), ("injection_prompt", "injection_prompt")):
+        assert tags[k_tag] == fp[k_fp], k_tag
+    promote = (ROOT / "scripts" / "promote.py").read_text(encoding="utf-8")
+    assert "for_promotion=True" in promote

@@ -41,6 +41,7 @@ from mlflow.models.resources import (
 import brc
 import brc.agent
 from brc.agent.agent import PROMPT_VERSION
+from brc.agent.release import behaviour_tags
 from brc.agent.injection_guard import PROMPT_VERSION as INJ_VERSION
 
 pkg = os.path.dirname(brc.agent.__file__)
@@ -66,6 +67,6 @@ with mlflow.start_run(run_name="log-agent-linux"):
 v = info.registered_model_version
 c = mlflow.MlflowClient()
 c.set_registered_model_alias(name, a.alias, v)
-for k, val in {"prompt_version": PROMPT_VERSION, "llm_endpoint": a.endpoint, "injection_classifier": a.classifier}.items():
+for k, val in behaviour_tags(a.endpoint, a.classifier).items():
     c.set_model_version_tag(name, v, k, val)
 print("registered", name, "version", v, "alias", a.alias)
