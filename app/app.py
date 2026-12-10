@@ -186,6 +186,6 @@ with tab3:
         st.error("Decision hash chain is BROKEN:")
         st.text(safe_text("\n".join(problems)))
     else:
-        st.success("Decision hash chain verified.")
+        st.success("Decision hash chain verified (hashes and order only; who decided and on which draft is checked when the decision is written, not re-checked here).")
         st.text(safe_text(f"{len(chain)} decision rows. Head hash: {chain[-1]['row_hash'] if chain else 'none'}"))
     st.dataframe(sql(f"SELECT * FROM {FQ}.approval_decisions ORDER BY decided_at DESC LIMIT 100"), use_container_width=True)

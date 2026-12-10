@@ -217,7 +217,8 @@ def test_no_personal_email_in_code_or_config():
     import subprocess
     tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True).stdout.split()
     files = [root / f for f in tracked] or [*(root / "src").rglob("*.py"), *(root / "app").glob("*")]
-    needles = ["@" + "gmail.com", "sadan" + "bermudez", "dbc-" + "WORKSPACE", "C:/" + "Users/", "C:\\" + "Users\\"]
+    needles = ["@" + "gmail.com", "sadan" + "bermudez", "dbc-" + "WORKSPACE", "C:/" + "Users/", "C:\\" + "Users\\",
+               "c0244425" + "9001a988", "74746471" + "36057296"]  # warehouse id, workspace id (re-audit 2c)
     hits = [str(p) for p in files if p.is_file() and p.suffix not in (".png", ".jpg", ".whl", ".parquet")
             and any(n in p.read_text(encoding="utf-8", errors="ignore") for n in needles)]
     assert not hits, hits

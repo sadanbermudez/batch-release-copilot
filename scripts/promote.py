@@ -132,11 +132,12 @@ def main():
         to_v = str(chal.version)
         cur = json.loads(Path(a.evidence).read_text(encoding="utf-8"))
         floors = json.loads((ROOT / "eval" / "gate.json").read_text(encoding="utf-8"))
-        passed, fails = check_gate(cur, floors)
+        passed, fails = check_gate(cur, floors, for_promotion=True)
         tags = chal.tags or {}
         cfg = cur.get("config", {})
         for k_tag, k_cfg in (("prompt_version", "prompt_version"), ("llm_endpoint", "endpoint"),
-                             ("injection_classifier", "injection_classifier")):
+                             ("injection_classifier", "injection_classifier"), ("system_prompt", "system_prompt"),
+                             ("tools", "tools"), ("injection_prompt", "injection_prompt")):
             if tags.get(k_tag) != cfg.get(k_cfg):
                 passed = False
                 fails.append(f"challenger v{to_v} {k_tag}={tags.get(k_tag)!r} but evidence was recorded with {cfg.get(k_cfg)!r}")
