@@ -20,7 +20,8 @@ def test_kmer_shape_and_normalised():
 
 def test_esm_embedding_shape_and_padding_invariance():
     import pytest
-    from transformers import AutoModel  # noqa: F401
+    pytest.importorskip("torch")          # only in requirements/discovery.lock.txt, not in the CI environment
+    pytest.importorskip("transformers")
 
     from brc_discovery.features import esm_embed
     try:
