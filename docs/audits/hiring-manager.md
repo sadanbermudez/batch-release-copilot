@@ -1,4 +1,4 @@
-> Audit of this repository, snapshot c73a1b2 (before the fix passes), dated 2026-12-09. The text below is the audit report verbatim; nothing has been edited out except local paths and personal identifiers, which are redacted. What was fixed afterwards is listed in [README.md](README.md).
+> Audit of this repository, snapshot c73a1b2 (before the fix passes), dated 2026-12-09. The text below is the audit report verbatim; nothing has been edited out except local paths, personal identifiers and one company name, which are redacted. What was fixed afterwards is listed in [README.md](README.md).
 
 # Hiring manager read: Batch Release Copilot (Principal AI Engineer)
 

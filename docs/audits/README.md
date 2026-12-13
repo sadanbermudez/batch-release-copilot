@@ -1,6 +1,6 @@
 # Audits and what was done about them
 
-Four reviews of this repository, each by a reader with a different job, were run on 2026-12-09 against snapshot `c73a1b2`. The reports in this folder are verbatim (a dated header was added; local paths and personal identifiers were redacted). Fixes were made in separate passes by area.
+Four reviews of this repository, each by a reader with a different job, were run on 2026-12-09 against snapshot `c73a1b2`. The reports in this folder are verbatim (a dated header was added; local paths, personal identifiers and one company name were redacted). Fixes were made in separate passes by area.
 
 | Audit | Report | Fixes recorded in |
 | --- | --- | --- |
